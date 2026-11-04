@@ -168,6 +168,25 @@ export default function ThreeMansionEngine() {
   const [doorUIFading, setDoorUIFading] = useState(false);
   const [doorUIHidden, setDoorUIHidden] = useState(false);
 
+  // Corridor wall mural inspect mode state
+  const [inspectedCorridorMural, setInspectedCorridorMural] = useState<{
+    title: string;
+    side: string;
+  } | null>(null);
+  const exitInspectModeRef = useRef<() => void>(() => {});
+  const inspectStateRef = useRef({
+    active: false,
+    blend: 0,
+    targetPos: new THREE.Vector3(),
+    targetLook: new THREE.Vector3(),
+    muralMesh: null as THREE.Mesh | null,
+    title: null as string | null,
+    side: null as string | null,
+    tween: null as gsap.core.Tween | null,
+    lastExitTime: 0,
+    lastInspectProgress: 0,
+  });
+
   const doorAnimationRef = useRef<{
     leftPivot: THREE.Group | null;
     rightPivot: THREE.Group | null;
@@ -3397,13 +3416,15 @@ export default function ThreeMansionEngine() {
     const muralLinenGeos: THREE.BufferGeometry[] = [];
     const muralGlassGeos: THREE.BufferGeometry[] = [];
     const muralShadowGeos: THREE.BufferGeometry[] = [];
+    const corridorMuralMeshes: THREE.Mesh[] = [];
 
     const createMonumental2BlockMural = (
       x: number,
       y: number,
       z: number,
       facingDir: number,
-      tex: THREE.Texture
+      tex: THREE.Texture,
+      title = "Curated Interior Masterpiece"
     ) => {
       // 1. Drop shadow behind monumental frame
       appendTransformedGeo(muralShadowGeos, sharedMuralDropShadowGeo, x + facingDir * 0.002, y, z, 0, facingDir * (Math.PI / 2), 0);
@@ -3427,7 +3448,7 @@ export default function ThreeMansionEngine() {
       // 4. Archival Off-White Linen Matting Margin
       appendTransformedGeo(muralLinenGeos, sharedMuralMatGeo, x + facingDir * 0.035, y, z, 0, facingDir * (Math.PI / 2), 0);
 
-      // 5. Crystal-Clear 4K Master Artwork Canvas (with uniform museum illumination)
+      // 5. Crystal-Clear 4K Master Artwork Canvas (with uniform museum illumination & raycast support)
       const canvasMat = new THREE.MeshStandardMaterial({
         color: 0xffffff,
         map: tex,
@@ -3436,13 +3457,23 @@ export default function ThreeMansionEngine() {
         emissiveIntensity: sceneStateRef.current.introComplete ? 0.38 : 0.0,
         roughness: 0.35,
         metalness: 0.02,
-        side: THREE.FrontSide,
+        side: THREE.DoubleSide,
       });
 
       const canvasMesh = new THREE.Mesh(sharedMuralCanvasGeo, canvasMat);
       canvasMesh.rotation.y = facingDir * (Math.PI / 2);
       canvasMesh.position.set(x + facingDir * 0.055, y, z);
+      canvasMesh.userData = {
+        isCorridorMural: true,
+        muralX: x + facingDir * 0.055,
+        muralY: y,
+        muralZ: z,
+        facingDir,
+        title,
+        canvasMat,
+      };
       hallwayGroup.add(canvasMesh);
+      corridorMuralMeshes.push(canvasMesh);
 
       // 6. Protective Museum Glass Pane
       appendTransformedGeo(muralGlassGeos, sharedMuralGlassGeo, x + facingDir * 0.082, y, z, 0, facingDir * (Math.PI / 2), 0);
@@ -3469,62 +3500,62 @@ export default function ThreeMansionEngine() {
     // Place 2-Block Wide 4K Monumental Exhibition Murals along both walls (Full-Wall Height, Center Y = 2.92)
     // LEFT WALL (facingDir = 1, X = -hallWidth/2) - Curated Non-Overlapping Intervals
     // Section 1: Entry to Chamber 1 (Z = +8.0 to -17.0) - 3 Murals with 0.94m architectural gaps
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, 3.8, 1, muralTex1);   // Double-Height Living Suite (Bays 1-2)
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -4.2, 1, muralTex2);  // Royal Velvet Dining Hall (Bays 3-4)
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -12.2, 1, muralTex3); // Master Bedroom Recliner Suite (Bays 5-6)
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, 3.8, 1, muralTex1, "Double-Height Living Suite");
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -4.2, 1, muralTex2, "Royal Velvet Dining Hall");
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -12.2, 1, muralTex3, "Master Bedroom Recliner Suite");
     // [Portal I at Z = -20: Chamber 1 Entry - 6m portal with gold jambs]
     // Section 2: Between Chamber 1 and Chamber 3 (Z = -23.0 to -67.0) - 6 Continuous Murals
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -26.8, 1, muralTex4); // Grand Living & Chandelier Gallery
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -34.0, 1, muralTex5); // Penthouse Terrace Pavilion
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -41.2, 1, muralTex6); // Calacatta Marble Reception
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -48.4, 1, muralTex7); // Monolithic Stone Bar & Parlour
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -55.6, 1, muralTex8); // Designer Master Bedroom
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -62.8, 1, muralTex9); // Bespoke Italian Kitchen
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -26.8, 1, muralTex4, "Grand Living & Chandelier Gallery");
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -34.0, 1, muralTex5, "Penthouse Terrace Pavilion");
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -41.2, 1, muralTex6, "Calacatta Marble Reception");
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -48.4, 1, muralTex7, "Monolithic Stone Bar & Parlour");
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -55.6, 1, muralTex8, "Designer Master Bedroom");
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -62.8, 1, muralTex9, "Bespoke Italian Kitchen");
     // [Portal III at Z = -70: Chamber 3 Entry]
     // Section 3: Between Chamber 3 and Chamber 5 (Z = -73.0 to -117.0) - 6 Murals
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -76.8, 1, muralTex10); // Luxury Walk-in Wardrobe & Vanity
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -84.0, 1, muralTex11); // Executive Media Room & Library
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -91.2, 1, muralTex12); // High-End Modular Suite
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -98.4, 1, muralTex13); // Contemporary Dining Pavilion
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -105.6, 1, muralTex14); // Elegant Master Bathroom Spa
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -112.8, 1, muralTex15); // Coral Pooja Mandir Sanctuary
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -76.8, 1, muralTex10, "Luxury Walk-in Wardrobe & Vanity");
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -84.0, 1, muralTex11, "Executive Media Room & Library");
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -91.2, 1, muralTex12, "High-End Modular Suite");
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -98.4, 1, muralTex13, "Contemporary Dining Pavilion");
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -105.6, 1, muralTex14, "Elegant Master Bathroom Spa");
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -112.8, 1, muralTex15, "Coral Pooja Mandir Sanctuary");
     // [Portal V at Z = -120: Chamber 5 Entry]
     // Section 4: After Chamber 5 (Z = -123.0 to -167.0) - 6 Murals
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -126.8, 1, muralTex12); // Designer Suite Gallery
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -134.0, 1, muralTex13); // Contemporary Living Art
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -141.2, 1, muralTex14); // Luxury Master Lounge
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -148.4, 1, muralTex15); // Executive Media Atrium
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -155.6, 1, muralTex16); // Fine Classical Millwork
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -162.8, 1, muralTex17); // Terminus Gallery Masterpiece
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -126.8, 1, muralTex12, "Designer Suite Gallery");
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -134.0, 1, muralTex13, "Contemporary Living Art");
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -141.2, 1, muralTex14, "Luxury Master Lounge");
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -148.4, 1, muralTex15, "Executive Media Atrium");
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -155.6, 1, muralTex16, "Fine Classical Millwork");
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -162.8, 1, muralTex17, "Terminus Gallery Masterpiece");
 
     // RIGHT WALL (facingDir = -1, X = hallWidth/2) - Curated Non-Overlapping Intervals
     // Section 1: Entry to Chamber 2 (Z = +8.0 to -42.0) - 6 Murals with 0.74m architectural gaps
-    createMonumental2BlockMural(hallWidth / 2, 2.92, 3.8, -1, muralTex16);  // Champagne Silk Guest Bedroom
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -4.2, -1, muralTex17);  // Architectural Lighting Atrium
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -12.2, -1, muralTex18); // Private Cinema Suite
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -20.0, -1, muralTex19); // Warm Oak Study & Library
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -27.8, -1, muralTex20); // Luxury Penthouse Bedroom Suite
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -35.6, -1, muralTex21); // Grand Staircase & Foyer
+    createMonumental2BlockMural(hallWidth / 2, 2.92, 3.8, -1, muralTex16, "Champagne Silk Guest Bedroom");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -4.2, -1, muralTex17, "Architectural Lighting Atrium");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -12.2, -1, muralTex18, "Private Cinema Suite");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -20.0, -1, muralTex19, "Warm Oak Study & Library");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -27.8, -1, muralTex20, "Luxury Penthouse Bedroom Suite");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -35.6, -1, muralTex21, "Grand Staircase & Foyer");
     // [Portal II at Z = -45: Chamber 2 Entry]
     // Section 2: Between Chamber 2 and Chamber 4 (Z = -48.0 to -92.0) - 6 Murals
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -51.8, -1, muralTex22); // Velvet Lounge & Cocktail Bar
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -59.0, -1, muralTex23); // Acoustic Home Theatre
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -66.2, -1, muralTex24); // Presidential Master Suite
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -73.4, -1, muralTex1);  // Double-Height Living Suite
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -80.6, -1, muralTex2);  // Royal Velvet Dining Hall
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -87.8, -1, muralTex3);  // Master Bedroom Recliner Suite
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -51.8, -1, muralTex22, "Velvet Lounge & Cocktail Bar");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -59.0, -1, muralTex23, "Acoustic Home Theatre");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -66.2, -1, muralTex24, "Presidential Master Suite");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -73.4, -1, muralTex1, "Double-Height Living Suite");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -80.6, -1, muralTex2, "Royal Velvet Dining Hall");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -87.8, -1, muralTex3, "Master Bedroom Recliner Suite");
     // [Portal IV at Z = -95: Chamber 4 Entry]
     // Section 3: Between Chamber 4 and Chamber 6 (Z = -98.0 to -142.0) - 6 Murals
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -102.5, -1, muralTex4); // Penthouse Terrace Pavilion
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -109.7, -1, muralTex5); // Calacatta Marble Reception Lounge
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -116.9, -1, muralTex6); // Bespoke Executive Lounge
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -124.1, -1, muralTex7); // Monolithic Stone Bar
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -131.3, -1, muralTex8); // Modernist Master Suite
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -138.5, -1, muralTex9); // High-Precision Joinery
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -102.5, -1, muralTex4, "Penthouse Terrace Pavilion");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -109.7, -1, muralTex5, "Calacatta Marble Reception Lounge");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -116.9, -1, muralTex6, "Bespoke Executive Lounge");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -124.1, -1, muralTex7, "Monolithic Stone Bar");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -131.3, -1, muralTex8, "Modernist Master Suite");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -138.5, -1, muralTex9, "High-Precision Joinery");
     // [Portal VI at Z = -145: Chamber 6 Entry]
     // Section 4: After Chamber 6 (Z = -148.0 to -167.0) - 2 Murals
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -152.0, -1, muralTex10); // Luxury Walk-in Archive
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -159.5, -1, muralTex11); // Executive Reception Hall
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -152.0, -1, muralTex10, "Luxury Walk-in Archive");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -159.5, -1, muralTex11, "Executive Reception Hall");
 
     // Merge static monumental mural components into unified batch meshes
     if (muralGoldGeos.length > 0) {
@@ -6103,6 +6134,103 @@ export default function ThreeMansionEngine() {
       return _trajResult;
     };
 
+    // --- 9b. CORRIDOR WALL MURAL INSPECT SYSTEM (RAYCAST & SMOOTH CAMERA TURN) ---
+    const raycaster = new THREE.Raycaster();
+    const mouseVec = new THREE.Vector2();
+
+    const getCorridorProgressForZ = (targetZ: number): number => {
+      let bestT = sceneStateRef.current.currentProgress;
+      let minDiff = 9999;
+      for (let sampleT = 0; sampleT <= 1; sampleT += 0.002) {
+        const pt = getCameraTrajectory(sampleT);
+        if (Math.abs(pt.pos.x) < 2.0) {
+          const diff = Math.abs(pt.pos.z - targetZ);
+          if (diff < minDiff) {
+            minDiff = diff;
+            bestT = sampleT;
+          }
+        }
+      }
+      return bestT;
+    };
+
+    const enterInspectMode = (mesh: THREE.Mesh) => {
+      const data = mesh.userData;
+      if (!data || !data.isCorridorMural) return;
+
+      const inspect = inspectStateRef.current;
+      if (inspect.active && inspect.muralMesh === mesh) {
+        exitInspectMode();
+        return;
+      }
+
+      const aspect =
+        (mountRef.current?.clientWidth || window.innerWidth) /
+        (mountRef.current?.clientHeight || window.innerHeight);
+
+      // Responsive stand-back distance:
+      // Desktop: 1.85m gives a museum framing of the 6.8m x 4.4m artwork
+      // Mobile: 2.25m gives extra horizontal margin so the entire painting fits comfortably
+      const standBackDist = aspect < 1.0 ? 2.25 : 1.85;
+      const camX = data.facingDir === 1 ? standBackDist : -standBackDist;
+      const camY = 2.85;
+      const camZ = data.muralZ;
+
+      const lookX = data.muralX;
+      const lookY = 2.92;
+      const lookZ = data.muralZ;
+
+      // Sync current corridor progress to the mural's hallway position
+      const pMural = getCorridorProgressForZ(data.muralZ);
+      sceneStateRef.current.currentProgress = pMural;
+      sceneStateRef.current.targetProgress = pMural;
+      inspect.lastInspectProgress = pMural;
+
+      const mTitle = data.title || "Curated Interior Architecture";
+      const mSide = data.facingDir === 1 ? "West Gallery Wall" : "East Gallery Wall";
+
+      inspect.active = true;
+      inspect.muralMesh = mesh;
+      inspect.title = mTitle;
+      inspect.side = mSide;
+      inspect.targetPos.set(camX, camY, camZ);
+      inspect.targetLook.set(lookX, lookY, lookZ);
+
+      setInspectedCorridorMural({
+        title: mTitle,
+        side: mSide,
+      });
+
+      if (inspect.tween) inspect.tween.kill();
+      inspect.tween = gsap.to(inspect, {
+        blend: 1,
+        duration: 1.15,
+        ease: "power2.inOut",
+      });
+    };
+
+    const exitInspectMode = () => {
+      const inspect = inspectStateRef.current;
+      if (!inspect.active && inspect.blend === 0) return;
+
+      inspect.active = false;
+      inspect.lastExitTime = performance.now();
+      setInspectedCorridorMural(null);
+
+      if (inspect.tween) inspect.tween.kill();
+      inspect.tween = gsap.to(inspect, {
+        blend: 0,
+        duration: 0.85,
+        ease: "power2.out",
+        onComplete: () => {
+          inspect.muralMesh = null;
+          inspect.title = null;
+          inspect.side = null;
+        },
+      });
+    };
+    exitInspectModeRef.current = exitInspectMode;
+
     // --- 10. PRE-WARM GPU: PRELOAD TEXTURES & SHADERS ACROSS ALL WAYPOINTS ---
     const allTextures = [
       calacattaMarbleTex,
@@ -6747,6 +6875,20 @@ export default function ThreeMansionEngine() {
         if (e.cancelable) e.preventDefault();
         return;
       }
+
+      // If currently inspecting a wall mural, smoothly return to corridor view
+      if (inspectStateRef.current.active || inspectStateRef.current.blend > 0) {
+        if (e.cancelable) e.preventDefault();
+        exitInspectMode();
+        return;
+      }
+
+      // Cooldown to prevent the exit scroll gesture from immediately advancing down the hall
+      if (performance.now() - inspectStateRef.current.lastExitTime < 450) {
+        if (e.cancelable) e.preventDefault();
+        return;
+      }
+
       if (e.cancelable) {
         e.preventDefault();
       }
@@ -6781,6 +6923,7 @@ export default function ThreeMansionEngine() {
     };
 
     let touchStartY = 0;
+    let touchStartX = 0;
     let lastTouchY = 0;
     let lastTouchTime = 0;
     let touchVelocity = 0;
@@ -6789,6 +6932,7 @@ export default function ThreeMansionEngine() {
       if (sceneStateRef.current.doorState !== "opened" || sceneStateRef.current.isLightingSequence) return;
       if (e.touches.length > 0) {
         touchStartY = e.touches[0].clientY;
+        touchStartX = e.touches[0].clientX;
         lastTouchY = touchStartY;
         lastTouchTime = performance.now();
         touchVelocity = 0;
@@ -6812,11 +6956,31 @@ export default function ThreeMansionEngine() {
         if (e.cancelable) e.preventDefault();
         return;
       }
+
+      if (e.touches.length !== 1) return;
+      const currentY = e.touches[0].clientY;
+      const currentX = e.touches[0].clientX;
+
+      // If currently inspecting a mural, a swipe gesture dismisses inspect mode and returns to corridor
+      if (inspectStateRef.current.active || inspectStateRef.current.blend > 0) {
+        const deltaY = Math.abs(lastTouchY - currentY);
+        const deltaX = Math.abs(touchStartX - currentX);
+        if (deltaY > 6 || deltaX > 6) {
+          if (e.cancelable) e.preventDefault();
+          exitInspectMode();
+          return;
+        }
+      }
+
+      if (performance.now() - inspectStateRef.current.lastExitTime < 450) {
+        if (e.cancelable) e.preventDefault();
+        return;
+      }
+
       if (e.cancelable) {
         e.preventDefault();
       }
-      if (e.touches.length !== 1) return;
-      const currentY = e.touches[0].clientY;
+
       const now = performance.now();
       const dtTouch = Math.max(1, now - lastTouchTime);
       const deltaY = lastTouchY - currentY;
@@ -6843,6 +7007,8 @@ export default function ThreeMansionEngine() {
     let lastPointerY = 0;
     let lastPointerTime = 0;
     let pointerVelocity = 0;
+    let pointerDownPos = { x: 0, y: 0 };
+    let pointerDownTime = 0;
 
     const handlePointerDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
@@ -6854,6 +7020,8 @@ export default function ThreeMansionEngine() {
       isPointerDown = true;
       lastPointerY = e.clientY;
       lastPointerTime = performance.now();
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+      pointerDownTime = performance.now();
       pointerVelocity = 0;
       const state = sceneStateRef.current;
       state.isSnapping = false;
@@ -6866,7 +7034,37 @@ export default function ThreeMansionEngine() {
       const ny = (e.clientY / window.innerHeight - 0.5) * 2;
       sceneStateRef.current.targetTilt = { x: nx * 0.28, y: -ny * 0.18 };
 
-      if (!isPointerDown) return;
+      if (!isPointerDown) {
+        // Hover raycast for cursor pointer feedback on wall murals
+        if (sceneStateRef.current.doorState === "opened" && !sceneStateRef.current.isLightingSequence && mountRef.current) {
+          const rect = renderer.domElement.getBoundingClientRect();
+          const hx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          const hy = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          mouseVec.set(hx, hy);
+          raycaster.setFromCamera(mouseVec, camera);
+          const hoverHits = raycaster.intersectObjects(corridorMuralMeshes, false);
+          if (hoverHits.length > 0) {
+            mountRef.current.style.cursor = "pointer";
+          } else {
+            mountRef.current.style.cursor = inspectStateRef.current.active ? "default" : "grab";
+          }
+        }
+        return;
+      }
+
+      // If user drags mouse while inspecting, exit inspect mode smoothly
+      if (inspectStateRef.current.active || inspectStateRef.current.blend > 0) {
+        const dragDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+        if (dragDist > 10) {
+          exitInspectMode();
+        }
+        return;
+      }
+
+      if (performance.now() - inspectStateRef.current.lastExitTime < 450) {
+        return;
+      }
+
       const now = performance.now();
       const dtPtr = Math.max(1, now - lastPointerTime);
       const deltaY = lastPointerY - e.clientY;
@@ -6880,12 +7078,36 @@ export default function ThreeMansionEngine() {
       state.targetProgress = Math.max(0, Math.min(1, state.targetProgress + deltaY * 0.00032));
     };
 
-    const handlePointerUp = () => {
+    const handlePointerUp = (e: PointerEvent) => {
       if (isPointerDown) {
         isPointerDown = false;
+        if (mountRef.current) {
+          mountRef.current.style.cursor = "grab";
+        }
         const state = sceneStateRef.current;
         if (Math.abs(pointerVelocity) > 0.0001) {
           state.targetVelocity = Math.max(-0.004, Math.min(0.004, pointerVelocity * 4));
+        }
+
+        // Check if this was a click/tap (minimal movement & quick duration)
+        const dx = e.clientX - pointerDownPos.x;
+        const dy = e.clientY - pointerDownPos.y;
+        const dist = Math.hypot(dx, dy);
+        const duration = performance.now() - pointerDownTime;
+
+        if (dist < 10 && duration < 500 && sceneStateRef.current.doorState === "opened" && !sceneStateRef.current.isLightingSequence) {
+          const rect = renderer.domElement.getBoundingClientRect();
+          const cx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          const cy = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          mouseVec.set(cx, cy);
+          raycaster.setFromCamera(mouseVec, camera);
+          const hits = raycaster.intersectObjects(corridorMuralMeshes, false);
+          if (hits.length > 0) {
+            enterInspectMode(hits[0].object as THREE.Mesh);
+          } else if (inspectStateRef.current.active) {
+            // Clicked outside while inspecting -> smoothly return to corridor
+            exitInspectMode();
+          }
         }
       }
     };
@@ -6899,6 +7121,24 @@ export default function ThreeMansionEngine() {
         }
         return;
       }
+
+      if (inspectStateRef.current.active || inspectStateRef.current.blend > 0) {
+        if (
+          e.key === "ArrowDown" ||
+          e.key === "ArrowUp" ||
+          e.key === "ArrowRight" ||
+          e.key === "ArrowLeft" ||
+          e.key === " " ||
+          e.key === "Escape" ||
+          e.key === "PageDown" ||
+          e.key === "PageUp"
+        ) {
+          e.preventDefault();
+          exitInspectMode();
+          return;
+        }
+      }
+
       const state = sceneStateRef.current;
       if (
         e.key === "ArrowDown" ||
@@ -7003,6 +7243,17 @@ export default function ThreeMansionEngine() {
     // Expose debug hooks for performance diagnostic profiling
     (window as any).__debugRenderer = renderer;
     (window as any).__debugScene = scene;
+    (window as any).__inspectCorridorMural = (idx: number) => {
+      if (corridorMuralMeshes[idx]) enterInspectMode(corridorMuralMeshes[idx]);
+    };
+    (window as any).__exitInspectMode = () => exitInspectMode();
+    (window as any).__getInspectState = () => ({
+      active: inspectStateRef.current.active,
+      blend: inspectStateRef.current.blend,
+      title: inspectStateRef.current.title,
+      side: inspectStateRef.current.side,
+      muralCount: corridorMuralMeshes.length,
+    });
 
     const handleResize = () => {
       if (!mountRef.current) return;
@@ -7017,6 +7268,10 @@ export default function ThreeMansionEngine() {
       renderer.setSize(w, h);
     };
     window.addEventListener("resize", handleResize);
+
+    // Reusable scratch vectors for seamless inspect mode camera blending
+    const _inspectBlendPos = new THREE.Vector3();
+    const _inspectBlendLook = new THREE.Vector3();
 
     // --- 12. ANIMATION RAF LOOP (BUTTER-SMOOTH HARDWARE WEBGL) ---
     let reqId: number;
@@ -7143,13 +7398,26 @@ export default function ThreeMansionEngine() {
         }
 
         const { pos: targetPos, look: targetLook } = getCameraTrajectory(p);
+        const inspect = inspectStateRef.current;
 
-        camera.position.set(
-          targetPos.x + state.tilt.x,
-          targetPos.y + state.tilt.y,
-          targetPos.z
-        );
-        camera.lookAt(targetLook.x, targetLook.y, targetLook.z);
+        if (inspect.blend > 0) {
+          _inspectBlendPos.lerpVectors(targetPos, inspect.targetPos, inspect.blend);
+          _inspectBlendLook.lerpVectors(targetLook, inspect.targetLook, inspect.blend);
+          const tiltScale = 1.0 - inspect.blend * 0.75;
+          camera.position.set(
+            _inspectBlendPos.x + state.tilt.x * tiltScale,
+            _inspectBlendPos.y + state.tilt.y * tiltScale,
+            _inspectBlendPos.z
+          );
+          camera.lookAt(_inspectBlendLook.x, _inspectBlendLook.y, _inspectBlendLook.z);
+        } else {
+          camera.position.set(
+            targetPos.x + state.tilt.x,
+            targetPos.y + state.tilt.y,
+            targetPos.z
+          );
+          camera.lookAt(targetLook.x, targetLook.y, targetLook.z);
+        }
 
         // --- POOLED DYNAMIC CHAMBER LIGHT STEERING ---
         if (activeChamberSpot && activeChandelierLight) {
@@ -7272,9 +7540,17 @@ export default function ThreeMansionEngine() {
       window.removeEventListener("pointerup", handlePointerUp);
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("resize", handleResize);
+      if (inspectStateRef.current.tween) {
+        inspectStateRef.current.tween.kill();
+      }
       delete (window as any).__getAudioState;
       delete (window as any).__setMansionProgress;
       delete (window as any).__switchChamberArtwork;
+      delete (window as any).__inspectCorridorMural;
+      delete (window as any).__exitInspectMode;
+      delete (window as any).__getInspectState;
+      delete (window as any).__debugRenderer;
+      delete (window as any).__debugScene;
       document.body.classList.remove("cinematic-active");
 
       if (container.contains(renderer.domElement)) {
@@ -7550,13 +7826,41 @@ export default function ThreeMansionEngine() {
       )}
 
       {/* 6. HALLWAY SCROLL HINT */}
-      {!activeChamber && isDoorOpen && !isLightingSequence && (
+      {!activeChamber && isDoorOpen && !isLightingSequence && !inspectedCorridorMural && (
         <div className="absolute bottom-20 md:bottom-24 left-1/2 -translate-x-1/2 z-20 text-center pointer-events-none animate-pulse">
           <div className="flex flex-col items-center space-y-1.5 md:space-y-2 px-4 py-2 md:px-5 md:py-2.5 rounded-full bg-[#fbf8f2]/95 border border-[#b8975a]/30 shadow-md pointer-events-none">
             <Compass size={16} className="text-[#b8975a] animate-spin" style={{ animationDuration: "12s" }} />
             <span className="text-[9px] md:text-[10px] uppercase font-mono tracking-[0.25em] md:tracking-[0.35em] text-[#3d3227] font-semibold">
               Swipe or Scroll to Glide
             </span>
+          </div>
+        </div>
+      )}
+
+      {/* 6a. CORRIDOR MURAL INSPECT HUD */}
+      {inspectedCorridorMural && isDoorOpen && (
+        <div className="fixed bottom-16 md:bottom-20 left-1/2 -translate-x-1/2 z-50 pointer-events-auto animate-fadeIn max-w-[92vw] sm:max-w-xl">
+          <div className="flex items-center space-x-3 sm:space-x-4 px-4 py-2 sm:px-6 sm:py-3 rounded-full bg-[#181412]/92 backdrop-blur-md border border-[#b8975a]/60 shadow-[0_12px_40px_rgba(0,0,0,0.6)] text-white">
+            <div className="flex flex-col items-start min-w-0 pr-1">
+              <span className="text-[8px] sm:text-[9px] uppercase font-mono tracking-[0.28em] text-[#b8975a] font-semibold">
+                Corridor Gallery • {inspectedCorridorMural.side}
+              </span>
+              <span className="text-xs sm:text-sm font-serif tracking-[0.05em] text-neutral-100 truncate max-w-[180px] sm:max-w-xs md:max-w-sm">
+                {inspectedCorridorMural.title}
+              </span>
+            </div>
+            <div className="h-6 w-[1px] bg-white/15" />
+            <div className="flex items-center space-x-2 text-[8px] sm:text-[9px] font-mono tracking-[0.2em] uppercase text-[#e5c38c]">
+              <span className="hidden sm:inline">Scroll to return</span>
+              <span className="sm:hidden">Scroll to exit</span>
+            </div>
+            <button
+              onClick={() => exitInspectModeRef.current()}
+              aria-label="Return to corridor"
+              className="w-7 h-7 rounded-full bg-white/10 hover:bg-[#b8975a] text-white hover:text-black flex items-center justify-center transition-colors cursor-pointer ml-1"
+            >
+              <X size={14} />
+            </button>
           </div>
         </div>
       )}
