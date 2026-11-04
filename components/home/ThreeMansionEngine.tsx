@@ -764,6 +764,42 @@ export default function ThreeMansionEngine() {
     camera.position.set(0, 2.85, 14.5);
     camera.lookAt(0, 3.10, 8.2);
 
+    // Pre-flight probe: test WebGL context creation directly on a detached canvas
+    // to prevent Three.js internal console.error spam if GPU is temporarily busy
+    const probeCanvas = document.createElement("canvas");
+    let probeGl: any = null;
+    try {
+      probeGl =
+        probeCanvas.getContext("webgl2") ||
+        probeCanvas.getContext("webgl") ||
+        probeCanvas.getContext("experimental-webgl");
+    } catch (_) {
+      probeGl = null;
+    }
+
+    if (!probeGl) {
+      console.warn("WebGL is temporarily disabled or unavailable in this browser session.");
+      setWebglError(true);
+      return;
+    }
+
+    try {
+      const loseExt = probeGl.getExtension("WEBGL_lose_context");
+      if (loseExt) loseExt.loseContext();
+    } catch (_) {}
+
+    // Temporarily route Three.js internal WebGL error spam to console.warn
+    // so Next.js Turbopack dev overlay does not trigger modal popups
+    const origConsoleError = console.error;
+    console.error = (...args: any[]) => {
+      const msg = typeof args[0] === "string" ? args[0] : "";
+      if (msg.includes("THREE.WebGLRenderer") || msg.includes("WebGL")) {
+        console.warn(...args);
+        return;
+      }
+      origConsoleError.apply(console, args);
+    };
+
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
@@ -783,14 +819,17 @@ export default function ThreeMansionEngine() {
           failIfMajorPerformanceCaveat: false,
         });
       } catch (errFallback) {
-        console.error("WebGL context creation completely failed:", errFallback);
+        console.warn("WebGL context creation completely failed:", errFallback);
         setWebglError(true);
+        console.error = origConsoleError;
         return;
       }
+    } finally {
+      console.error = origConsoleError;
     }
 
     if (!renderer.getContext()) {
-      console.error("WebGL context could not be acquired from renderer.");
+      console.warn("WebGL context could not be acquired from renderer.");
       setWebglError(true);
       return;
     }
