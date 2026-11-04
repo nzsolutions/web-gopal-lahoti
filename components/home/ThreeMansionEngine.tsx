@@ -764,30 +764,6 @@ export default function ThreeMansionEngine() {
     camera.position.set(0, 2.85, 14.5);
     camera.lookAt(0, 3.10, 8.2);
 
-    // Pre-flight probe: test WebGL context creation directly on a detached canvas
-    // to prevent Three.js internal console.error spam if GPU is temporarily busy
-    const probeCanvas = document.createElement("canvas");
-    let probeGl: any = null;
-    try {
-      probeGl =
-        probeCanvas.getContext("webgl2") ||
-        probeCanvas.getContext("webgl") ||
-        probeCanvas.getContext("experimental-webgl");
-    } catch (_) {
-      probeGl = null;
-    }
-
-    if (!probeGl) {
-      console.warn("WebGL is temporarily disabled or unavailable in this browser session.");
-      setWebglError(true);
-      return;
-    }
-
-    try {
-      const loseExt = probeGl.getExtension("WEBGL_lose_context");
-      if (loseExt) loseExt.loseContext();
-    } catch (_) {}
-
     // Temporarily route Three.js internal WebGL error spam to console.warn
     // so Next.js Turbopack dev overlay does not trigger modal popups
     const origConsoleError = console.error;
@@ -807,6 +783,7 @@ export default function ThreeMansionEngine() {
         powerPreference: "high-performance",
         stencil: false,
         depth: true,
+        failIfMajorPerformanceCaveat: false,
       });
     } catch (errHighPerf) {
       console.warn("Primary high-performance WebGL init failed, falling back to default...", errHighPerf);
