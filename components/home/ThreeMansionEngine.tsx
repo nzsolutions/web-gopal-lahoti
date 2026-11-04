@@ -3525,20 +3525,20 @@ export default function ThreeMansionEngine() {
     createMonumental2BlockMural(-hallWidth / 2, 2.92, -134.0, 1, muralTex13, "Contemporary Living Art");
     createMonumental2BlockMural(-hallWidth / 2, 2.92, -141.2, 1, muralTex14, "Luxury Master Lounge");
     createMonumental2BlockMural(-hallWidth / 2, 2.92, -148.4, 1, muralTex15, "Executive Media Atrium");
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -155.6, 1, muralTex16, "Fine Classical Millwork");
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -162.8, 1, muralTex17, "Terminus Gallery Masterpiece");
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -155.6, 1, muralTex16, "Executive Boardroom Suite");
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -162.8, 1, muralTex17, "Modernist Director Skylounge");
 
     // RIGHT WALL (facingDir = -1, X = hallWidth/2) - Curated Non-Overlapping Intervals
     // Section 1: Entry to Chamber 2 (Z = +8.0 to -42.0) - 6 Murals with 0.74m architectural gaps
-    createMonumental2BlockMural(hallWidth / 2, 2.92, 3.8, -1, muralTex16, "Champagne Silk Guest Bedroom");
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -4.2, -1, muralTex17, "Architectural Lighting Atrium");
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -12.2, -1, muralTex18, "Private Cinema Suite");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, 3.8, -1, muralTex16, "Executive Boardroom Suite");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -4.2, -1, muralTex17, "Modernist Director Skylounge");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -12.2, -1, muralTex18, "Private Cinema & Media Lounge");
     createMonumental2BlockMural(hallWidth / 2, 2.92, -20.0, -1, muralTex19, "Warm Oak Study & Library");
     createMonumental2BlockMural(hallWidth / 2, 2.92, -27.8, -1, muralTex20, "Luxury Penthouse Bedroom Suite");
     createMonumental2BlockMural(hallWidth / 2, 2.92, -35.6, -1, muralTex21, "Grand Staircase & Foyer");
     // [Portal II at Z = -45: Chamber 2 Entry]
     // Section 2: Between Chamber 2 and Chamber 4 (Z = -48.0 to -92.0) - 6 Murals
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -51.8, -1, muralTex22, "Velvet Lounge & Cocktail Bar");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -51.8, -1, muralTex22, "Laxmi Corporate Reception & Lounge");
     createMonumental2BlockMural(hallWidth / 2, 2.92, -59.0, -1, muralTex23, "Acoustic Home Theatre");
     createMonumental2BlockMural(hallWidth / 2, 2.92, -66.2, -1, muralTex24, "Presidential Master Suite");
     createMonumental2BlockMural(hallWidth / 2, 2.92, -73.4, -1, muralTex1, "Double-Height Living Suite");
