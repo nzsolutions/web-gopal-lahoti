@@ -167,6 +167,7 @@ export default function ThreeMansionEngine() {
   const [isLightingSequence, setIsLightingSequence] = useState(false);
   const [doorUIFading, setDoorUIFading] = useState(false);
   const [doorUIHidden, setDoorUIHidden] = useState(false);
+  const [webglError, setWebglError] = useState(false);
 
   // Corridor wall mural inspect mode state
   const [inspectedCorridorMural, setInspectedCorridorMural] = useState<{
@@ -763,12 +764,44 @@ export default function ThreeMansionEngine() {
     camera.position.set(0, 2.85, 14.5);
     camera.lookAt(0, 3.10, 8.2);
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      powerPreference: "high-performance",
-      stencil: false,
-      depth: true,
-    });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        powerPreference: "high-performance",
+        stencil: false,
+        depth: true,
+      });
+    } catch (errHighPerf) {
+      console.warn("Primary high-performance WebGL init failed, falling back to default...", errHighPerf);
+      try {
+        renderer = new THREE.WebGLRenderer({
+          antialias: false,
+          powerPreference: "default",
+          stencil: false,
+          depth: true,
+          failIfMajorPerformanceCaveat: false,
+        });
+      } catch (errFallback) {
+        console.error("WebGL context creation completely failed:", errFallback);
+        setWebglError(true);
+        return;
+      }
+    }
+
+    if (!renderer.getContext()) {
+      console.error("WebGL context could not be acquired from renderer.");
+      setWebglError(true);
+      return;
+    }
+
+    const handleContextLost = (e: Event) => {
+      e.preventDefault();
+      console.warn("WebGL context lost!");
+      setWebglError(true);
+    };
+    renderer.domElement.addEventListener("webglcontextlost", handleContextLost, false);
+
     renderer.setSize(width, height);
     const dpr = Math.min(window.devicePixelRatio || 1, 1.0);
     renderer.setPixelRatio(dpr);
@@ -7553,12 +7586,45 @@ export default function ThreeMansionEngine() {
       delete (window as any).__debugScene;
       document.body.classList.remove("cinematic-active");
 
-      if (container.contains(renderer.domElement)) {
-        container.removeChild(renderer.domElement);
+      if (renderer) {
+        renderer.domElement.removeEventListener("webglcontextlost", handleContextLost);
+        if (container.contains(renderer.domElement)) {
+          container.removeChild(renderer.domElement);
+        }
+        try {
+          renderer.forceContextLoss();
+        } catch (_) {}
+        renderer.dispose();
       }
-      renderer.dispose();
     };
   }, []);
+
+  if (webglError) {
+    return (
+      <div className="relative w-full h-[100dvh] bg-[#14100e] text-[#ebe2d6] flex flex-col items-center justify-center p-6 text-center select-none">
+        <div className="max-w-md p-8 rounded-2xl bg-[#1c1714]/90 border border-[#b8975a]/40 shadow-2xl flex flex-col items-center space-y-4">
+          <div className="w-12 h-12 rounded-full bg-[#b8975a]/15 border border-[#b8975a]/40 flex items-center justify-center text-[#e5c38c]">
+            <Compass size={24} className="animate-spin" style={{ animationDuration: "8s" }} />
+          </div>
+          <span className="font-serif text-xl tracking-[0.2em] text-[#e5c38c] uppercase font-medium">
+            Gopal Lahoti
+          </span>
+          <span className="text-[10px] font-mono tracking-[0.25em] text-[#b8975a] uppercase font-semibold">
+            3D Graphics Reset
+          </span>
+          <p className="text-xs text-neutral-300 font-sans leading-relaxed">
+            Your browser temporarily paused WebGL graphics due to background memory pressure. Click below to restore the 3D mansion gallery.
+          </p>
+          <button
+            onClick={() => window.location.reload()}
+            className="mt-2 px-6 py-2.5 rounded-full bg-gradient-to-r from-[#b8975a] to-[#e5c38c] text-black font-mono text-xs uppercase tracking-[0.25em] font-semibold hover:brightness-110 active:scale-95 transition-all shadow-lg cursor-pointer"
+          >
+            Reload Mansion
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="relative w-full h-[100dvh] bg-[#ebe2d6] text-[#2c2621] overflow-hidden select-none touch-none">
