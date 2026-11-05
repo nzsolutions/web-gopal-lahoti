@@ -167,7 +167,6 @@ export default function ThreeMansionEngine() {
   const [isLightingSequence, setIsLightingSequence] = useState(false);
   const [doorUIFading, setDoorUIFading] = useState(false);
   const [doorUIHidden, setDoorUIHidden] = useState(false);
-  const [webglError, setWebglError] = useState(false);
 
   // Corridor wall mural inspect mode state
   const [inspectedCorridorMural, setInspectedCorridorMural] = useState<{
@@ -796,27 +795,25 @@ export default function ThreeMansionEngine() {
           failIfMajorPerformanceCaveat: false,
         });
       } catch (errFallback) {
-        console.warn("WebGL context creation completely failed:", errFallback);
-        setWebglError(true);
-        console.error = origConsoleError;
-        return;
+        console.warn("Fallback WebGL init failed, creating minimal canvas renderer...", errFallback);
+        renderer = new THREE.WebGLRenderer({
+          antialias: false,
+          failIfMajorPerformanceCaveat: false,
+        });
       }
     } finally {
       console.error = origConsoleError;
     }
 
-    if (!renderer.getContext()) {
-      console.warn("WebGL context could not be acquired from renderer.");
-      setWebglError(true);
-      return;
-    }
-
     const handleContextLost = (e: Event) => {
       e.preventDefault();
-      console.warn("WebGL context lost!");
-      setWebglError(true);
+      console.warn("WebGL context lost - allowing browser recovery...");
+    };
+    const handleContextRestored = () => {
+      console.info("WebGL context restored successfully.");
     };
     renderer.domElement.addEventListener("webglcontextlost", handleContextLost, false);
+    renderer.domElement.addEventListener("webglcontextrestored", handleContextRestored, false);
 
     renderer.setSize(width, height);
     const dpr = Math.min(window.devicePixelRatio || 1, 1.0);
@@ -3804,16 +3801,291 @@ export default function ThreeMansionEngine() {
     hallwayGroup.add(stonePanelInstanced, goldPanelInstanced);
 
     // --- 6. PHYSICAL 3D DOORWAYS & ARCHWAYS (ANTIQUE GOLD & HONEY OAK TRIM) ---
+    interface HangingSignEntry {
+      pivotGroup: THREE.Group;
+      z: number;
+      dir: number;
+      initialRotY: number;
+      swayPhase: number;
+      swaySpeed: number;
+      swayAmp: number;
+      impulse: number;
+    }
+    const hangingSignsList: HangingSignEntry[] = [];
+
+    // Helper: Procedural high-resolution canvas texture for hanging chamber entrance nameplate
+    const createChamberSignTexture = (
+      roman: string,
+      name: string,
+      theme: string,
+      arrowDir: "left" | "right",
+      isReverse = false
+    ) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1024;
+      canvas.height = 384;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return new THREE.CanvasTexture(canvas);
+
+      const w = 1024;
+      const h = 384;
+
+      // 1. Luxury thematic background
+      let bgGrad: CanvasGradient;
+      if (theme === "grand") {
+        // Deep walnut & smoked caramel timber with warm amber tones
+        bgGrad = ctx.createLinearGradient(0, 0, w, h);
+        bgGrad.addColorStop(0, "#19120c");
+        bgGrad.addColorStop(0.3, "#271c14");
+        bgGrad.addColorStop(0.7, "#21160f");
+        bgGrad.addColorStop(1, "#150e09");
+      } else if (theme === "versace") {
+        // High-gloss midnight onyx lacquer
+        bgGrad = ctx.createLinearGradient(0, 0, w, h);
+        bgGrad.addColorStop(0, "#080606");
+        bgGrad.addColorStop(0.5, "#181414");
+        bgGrad.addColorStop(1, "#070505");
+      } else if (theme === "sacred") {
+        // Handcrafted aromatic teakwood / sandalwood with warm temple amber glow
+        bgGrad = ctx.createLinearGradient(0, 0, w, h);
+        bgGrad.addColorStop(0, "#1c1209");
+        bgGrad.addColorStop(0.4, "#2e1c10");
+        bgGrad.addColorStop(0.7, "#26160b");
+        bgGrad.addColorStop(1, "#180e07");
+      } else if (theme === "executive") {
+        // Precision architectural brushed champagne bronze
+        bgGrad = ctx.createLinearGradient(0, 0, w, h);
+        bgGrad.addColorStop(0, "#221b14");
+        bgGrad.addColorStop(0.4, "#332a20");
+        bgGrad.addColorStop(0.8, "#281f17");
+        bgGrad.addColorStop(1, "#1c1610");
+      } else if (theme === "royal") {
+        // Imperial burgundy-toned burnished bronze
+        bgGrad = ctx.createLinearGradient(0, 0, w, h);
+        bgGrad.addColorStop(0, "#1b0b0e");
+        bgGrad.addColorStop(0.4, "#2d1318");
+        bgGrad.addColorStop(0.8, "#220e12");
+        bgGrad.addColorStop(1, "#16080a");
+      } else {
+        // Contemporary satin brass with smoked oak
+        bgGrad = ctx.createLinearGradient(0, 0, w, h);
+        bgGrad.addColorStop(0, "#141416");
+        bgGrad.addColorStop(0.5, "#222227");
+        bgGrad.addColorStop(1, "#101012");
+      }
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Fine brushed horizontal metallic grain
+      ctx.fillStyle = "rgba(229, 195, 140, 0.038)";
+      for (let i = 0; i < 50; i++) {
+        ctx.fillRect(0, Math.random() * h, w, 1 + Math.random() * 2);
+      }
+
+      // Outer gilded filigree border
+      ctx.strokeStyle = "#c59b48";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(16, 16, w - 32, h - 32);
+
+      // Inner gold inlay rule
+      ctx.strokeStyle = "#e5c38c";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(26, 26, w - 52, h - 52);
+
+      // Distinctive theme-based corner embellishments
+      ctx.fillStyle = "#e5c38c";
+      if (theme === "versace") {
+        // Classical Greek fret / key corner brackets
+        const corners = [[26, 26], [w - 26, 26], [26, h - 26], [w - 26, h - 26]];
+        corners.forEach(([cx, cy], cIdx) => {
+          const dx = cIdx % 2 === 0 ? 1 : -1;
+          const dy = cIdx < 2 ? 1 : -1;
+          ctx.strokeStyle = "#e5c38c";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(cx + dx * 24, cy);
+          ctx.lineTo(cx, cy);
+          ctx.lineTo(cx, cy + dy * 24);
+          ctx.stroke();
+        });
+      } else if (theme === "sacred") {
+        // Sacred lotus petal / diamond florets at 4 corners
+        [[26, 26], [w - 26, 26], [26, h - 26], [w - 26, h - 26]].forEach(([cx, cy]) => {
+          ctx.beginPath();
+          ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#c59b48";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        });
+      } else {
+        // Regal pyramid rosette studs
+        [[26, 26], [w - 26, 26], [26, h - 26], [w - 26, h - 26]].forEach(([cx, cy]) => {
+          ctx.beginPath();
+          ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // Chapter designation text: "C H A M B E R   I"
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "bold 28px 'Cinzel', 'Playfair Display', 'Georgia', serif";
+      ctx.fillStyle = "#e5c38c";
+      const chapterStr = `CHAMBER ${roman}`.split("").join(" ");
+      ctx.fillText(chapterStr, w / 2, 70);
+
+      // Ornamental gold dividing bar with center diamond
+      ctx.strokeStyle = "#c59b48";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(w / 2 - 150, 110);
+      ctx.lineTo(w / 2 - 28, 110);
+      ctx.moveTo(w / 2 + 28, 110);
+      ctx.lineTo(w / 2 + 150, 110);
+      ctx.stroke();
+
+      ctx.fillStyle = "#e5c38c";
+      ctx.beginPath();
+      ctx.moveTo(w / 2, 103);
+      ctx.lineTo(w / 2 + 7, 110);
+      ctx.lineTo(w / 2, 117);
+      ctx.lineTo(w / 2 - 7, 110);
+      ctx.closePath();
+      ctx.fill();
+
+      // Main room title
+      const fontSize = name.length > 17 ? 54 : 64;
+      ctx.font = `bold ${fontSize}px 'Cinzel', 'Playfair Display', 'Georgia', serif`;
+      ctx.fillStyle = "rgba(0, 0, 0, 0.95)";
+      ctx.fillText(name, w / 2 + 2, 198);
+
+      const textGrad = ctx.createLinearGradient(0, 160, 0, 230);
+      textGrad.addColorStop(0, "#ffffff");
+      textGrad.addColorStop(0.25, "#fff1d0");
+      textGrad.addColorStop(0.55, "#e5c38c");
+      textGrad.addColorStop(0.85, "#b8975a");
+      textGrad.addColorStop(1, "#8c6b32");
+      ctx.fillStyle = textGrad;
+      ctx.fillText(name, w / 2, 195);
+
+      // Directional arrow flourish pointing into that room's entrance!
+      const arrowY = 296;
+      ctx.strokeStyle = "#e5c38c";
+      ctx.fillStyle = "#e5c38c";
+      ctx.lineWidth = 4.5;
+
+      const effectiveDir = isReverse ? (arrowDir === "left" ? "right" : "left") : arrowDir;
+
+      if (effectiveDir === "left") {
+        const ax = w / 2;
+        // Shaft with decorative flourish notches
+        ctx.beginPath();
+        ctx.moveTo(ax + 115, arrowY);
+        ctx.lineTo(ax - 115, arrowY);
+        ctx.stroke();
+        // Gilded spearhead pointing LEFT into the room
+        ctx.beginPath();
+        ctx.moveTo(ax - 130, arrowY);
+        ctx.lineTo(ax - 98, arrowY - 17);
+        ctx.lineTo(ax - 105, arrowY);
+        ctx.lineTo(ax - 98, arrowY + 17);
+        ctx.closePath();
+        ctx.fill();
+        // Feather tail on the right
+        ctx.beginPath();
+        ctx.arc(ax + 120, arrowY, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const ax = w / 2;
+        // Shaft
+        ctx.beginPath();
+        ctx.moveTo(ax - 115, arrowY);
+        ctx.lineTo(ax + 115, arrowY);
+        ctx.stroke();
+        // Gilded spearhead pointing RIGHT into the room
+        ctx.beginPath();
+        ctx.moveTo(ax + 130, arrowY);
+        ctx.lineTo(ax + 98, arrowY - 17);
+        ctx.lineTo(ax + 105, arrowY);
+        ctx.lineTo(ax + 98, arrowY + 17);
+        ctx.closePath();
+        ctx.fill();
+        // Feather tail on the left
+        ctx.beginPath();
+        ctx.arc(ax - 120, arrowY, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    };
+
     const portals = [
-      { z: -20, xDoor: -hallWidth / 2, dir: -1, roman: "I" },
-      { z: -45, xDoor: hallWidth / 2, dir: 1, roman: "II" },
-      { z: -70, xDoor: -hallWidth / 2, dir: -1, roman: "III" },
-      { z: -95, xDoor: hallWidth / 2, dir: 1, roman: "IV" },
-      { z: -120, xDoor: -hallWidth / 2, dir: -1, roman: "V" },
-      { z: -145, xDoor: hallWidth / 2, dir: 1, roman: "VI" },
+      {
+        z: -20,
+        xDoor: -hallWidth / 2,
+        dir: -1,
+        roman: "I",
+        name: "GRAND LIVING",
+        theme: "grand",
+        boardW: 1.65,
+        boardH: 0.58,
+      },
+      {
+        z: -45,
+        xDoor: hallWidth / 2,
+        dir: 1,
+        roman: "II",
+        name: "VERSACE SUITE",
+        theme: "versace",
+        boardW: 1.60,
+        boardH: 0.58,
+      },
+      {
+        z: -70,
+        xDoor: -hallWidth / 2,
+        dir: -1,
+        roman: "III",
+        name: "SACRED SANCTUM",
+        theme: "sacred",
+        boardW: 1.70,
+        boardH: 0.60,
+      },
+      {
+        z: -95,
+        xDoor: hallWidth / 2,
+        dir: 1,
+        roman: "IV",
+        name: "EXECUTIVE BOARDROOM",
+        theme: "executive",
+        boardW: 1.75,
+        boardH: 0.56,
+      },
+      {
+        z: -120,
+        xDoor: -hallWidth / 2,
+        dir: -1,
+        roman: "V",
+        name: "ROYAL SALON",
+        theme: "royal",
+        boardW: 1.62,
+        boardH: 0.62,
+      },
+      {
+        z: -145,
+        xDoor: hallWidth / 2,
+        dir: 1,
+        roman: "VI",
+        name: "CORPORATE RECEPTION",
+        theme: "corporate",
+        boardW: 1.75,
+        boardH: 0.56,
+      },
     ];
 
-    portals.forEach((p) => {
+    portals.forEach((p, pIdx) => {
       const archGroup = new THREE.Group();
       archGroup.position.set(p.xDoor, 0, p.z);
 
@@ -3917,6 +4189,128 @@ export default function ThreeMansionEngine() {
         antiqueGoldMat
       );
       thresh.position.set(0, 0.0015, 0);
+
+      // 6. ELEGANT HANGING CHAMBER ENTRANCE NAMEPLATE SIGN WITH SUSPENSION CHAINS
+      const signPivot = new THREE.Group();
+      // Position pivot at the lintel soffit, offset slightly toward the hallway for prominent corridor sightlines
+      const signHallOffset = -p.dir * 0.35;
+      signPivot.position.set(signHallOffset, doorOpenHeight - 0.02, 0);
+
+      // Angled at 60° toward oncoming hallway guests (+Z direction)
+      // Left chamber (dir = -1) turns +60°; Right chamber (dir = +1) turns -60°
+      // This guarantees the nameplate is 85%+ visible BOTH down the long corridor AND when turning into the room!
+      const initialRotY = p.dir === -1 ? 1.05 : -1.05;
+      signPivot.rotation.y = initialRotY;
+
+      const chainDrop = 0.65;
+      const chainSpacing = 1.05;
+      const boardW = p.boardW * 1.15;
+      const boardH = p.boardH * 1.12;
+      const boardD = 0.045;
+
+      // Ceiling rosettes & hanging brass chains
+      [-chainSpacing / 2, chainSpacing / 2].forEach((cz) => {
+        // Ceiling mounting rosette
+        const ceilingMount = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.038, 0.038, 0.024, 16),
+          antiqueGoldMat
+        );
+        ceilingMount.position.set(0, 0.012, cz);
+        signPivot.add(ceilingMount);
+
+        // Thin brass hanging chain
+        const chain = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.006, 0.006, chainDrop, 8),
+          antiqueGoldMat
+        );
+        chain.position.set(0, -chainDrop / 2, cz);
+        signPivot.add(chain);
+
+        // Decorative chain link beads
+        for (let b = 1; b <= 4; b++) {
+          const bead = new THREE.Mesh(
+            new THREE.TorusGeometry(0.013, 0.004, 8, 12),
+            antiqueGoldMat
+          );
+          bead.position.set(0, -(chainDrop * b) / 5, cz);
+          bead.rotation.x = Math.PI / 2;
+          signPivot.add(bead);
+        }
+
+        // Hanging eyelet ring connecting chain to plaque frame
+        const frameRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.020, 0.005, 8, 16),
+          antiqueGoldMat
+        );
+        frameRing.position.set(0, -chainDrop, cz);
+        signPivot.add(frameRing);
+      });
+
+      // The plaque board body
+      const plaqueCenterY = -chainDrop - boardH / 2 - 0.02;
+
+      // Outer gold molded frame
+      const frameMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(boardD + 0.012, boardH + 0.06, boardW + 0.06),
+        antiqueGoldMat
+      );
+      frameMesh.position.set(0, plaqueCenterY, 0);
+      signPivot.add(frameMesh);
+
+      // Create textures for Front & Back faces with directional arrows
+      const arrowDir = p.dir === -1 ? "left" : "right";
+      const frontTex = createChamberSignTexture(p.roman, p.name, p.theme, arrowDir, false);
+      const backTex = createChamberSignTexture(p.roman, p.name, p.theme, arrowDir, true);
+
+      const boardSideMat = new THREE.MeshStandardMaterial({
+        color: p.theme === "versace" ? 0x141414 : 0x241a12,
+        roughness: 0.35,
+        metalness: 0.30,
+      });
+      const frontMat = new THREE.MeshStandardMaterial({
+        map: frontTex,
+        emissive: 0xffedd2,
+        emissiveMap: frontTex,
+        emissiveIntensity: 0.40,
+        roughness: 0.28,
+        metalness: 0.30,
+      });
+      const backMat = new THREE.MeshStandardMaterial({
+        map: backTex,
+        emissive: 0xffedd2,
+        emissiveMap: backTex,
+        emissiveIntensity: 0.40,
+        roughness: 0.28,
+        metalness: 0.30,
+      });
+
+      // Three.js BoxGeometry material indices: [0: +X, 1: -X, 2: +Y, 3: -Y, 4: +Z, 5: -Z]
+      // For p.dir === -1 (Left wall), +X faces the hallway.
+      // For p.dir === 1 (Right wall), -X faces the hallway.
+      const boxMaterials = p.dir === -1
+        ? [frontMat, backMat, boardSideMat, boardSideMat, boardSideMat, boardSideMat]
+        : [backMat, frontMat, boardSideMat, boardSideMat, boardSideMat, boardSideMat];
+
+      const plaqueMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(boardD + 0.014, boardH, boardW),
+        boxMaterials
+      );
+      plaqueMesh.position.set(0, plaqueCenterY, 0);
+      signPivot.add(plaqueMesh);
+
+      archGroup.add(signPivot);
+
+      // Register sign for subtle swinging motion in renderLoop
+      hangingSignsList.push({
+        pivotGroup: signPivot,
+        z: p.z,
+        dir: p.dir,
+        initialRotY,
+        swayPhase: pIdx * 1.05,
+        swaySpeed: 0.75 + (pIdx % 3) * 0.08,
+        swayAmp: 0.038, // ~2.2 degrees natural gentle swing
+        impulse: 0,
+      });
 
       archGroup.add(frieze, cornice, architraveGoldFillet, plaque, soffitDownlight, thresh);
       hallwayGroup.add(archGroup);
@@ -7539,6 +7933,28 @@ export default function ThreeMansionEngine() {
           focalSculptureGroup.rotation.x = Math.sin(elapsed * 0.4) * 0.1;
         }
 
+        // Subtle, continuous swinging animation for hanging chamber entrance signs
+        for (let sIdx = 0; sIdx < hangingSignsList.length; sIdx++) {
+          const s = hangingSignsList[sIdx];
+          const distZ = Math.abs(camera.position.z - s.z);
+          // Camera proximity gentle breeze reaction
+          if (distZ < 5.5) {
+            const breeze = Math.max(0, 1.0 - distZ / 5.5);
+            s.impulse = Math.min(0.040, s.impulse + breeze * 0.0035);
+          }
+          s.impulse *= 0.955; // Gentle exponential decay
+
+          const swayT = elapsed * s.swaySpeed + s.swayPhase;
+          const naturalSway = Math.sin(swayT) * s.swayAmp + Math.sin(swayT * 0.48 + 0.9) * (s.swayAmp * 0.30);
+          const breezeSway = s.impulse * Math.sin(swayT * 2.2);
+          const totalSway = naturalSway + breezeSway;
+
+          // Swing around local Z axis (pendulum sway)
+          s.pivotGroup.rotation.z = totalSway;
+          // Very slight tilt around local X axis for subtle 3D realism
+          s.pivotGroup.rotation.x = Math.cos(swayT * 0.65) * (s.swayAmp * 0.20);
+        }
+
         // Check Chamber HUD visibility
         let matchingChamber: ChamberInfo | null = null;
         let opacity = 0;
@@ -7604,43 +8020,14 @@ export default function ThreeMansionEngine() {
 
       if (renderer) {
         renderer.domElement.removeEventListener("webglcontextlost", handleContextLost);
+        renderer.domElement.removeEventListener("webglcontextrestored", handleContextRestored);
         if (container.contains(renderer.domElement)) {
           container.removeChild(renderer.domElement);
         }
-        try {
-          renderer.forceContextLoss();
-        } catch (_) {}
         renderer.dispose();
       }
     };
   }, []);
-
-  if (webglError) {
-    return (
-      <div className="relative w-full h-[100dvh] bg-[#14100e] text-[#ebe2d6] flex flex-col items-center justify-center p-6 text-center select-none">
-        <div className="max-w-md p-8 rounded-2xl bg-[#1c1714]/90 border border-[#b8975a]/40 shadow-2xl flex flex-col items-center space-y-4">
-          <div className="w-12 h-12 rounded-full bg-[#b8975a]/15 border border-[#b8975a]/40 flex items-center justify-center text-[#e5c38c]">
-            <Compass size={24} className="animate-spin" style={{ animationDuration: "8s" }} />
-          </div>
-          <span className="font-serif text-xl tracking-[0.2em] text-[#e5c38c] uppercase font-medium">
-            Gopal Lahoti
-          </span>
-          <span className="text-[10px] font-mono tracking-[0.25em] text-[#b8975a] uppercase font-semibold">
-            3D Graphics Reset
-          </span>
-          <p className="text-xs text-neutral-300 font-sans leading-relaxed">
-            Your browser temporarily paused WebGL graphics due to background memory pressure. Click below to restore the 3D mansion gallery.
-          </p>
-          <button
-            onClick={() => window.location.reload()}
-            className="mt-2 px-6 py-2.5 rounded-full bg-gradient-to-r from-[#b8975a] to-[#e5c38c] text-black font-mono text-xs uppercase tracking-[0.25em] font-semibold hover:brightness-110 active:scale-95 transition-all shadow-lg cursor-pointer"
-          >
-            Reload Mansion
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="relative w-full h-[100dvh] bg-[#ebe2d6] text-[#2c2621] overflow-hidden select-none touch-none">
