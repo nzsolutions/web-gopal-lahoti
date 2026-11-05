@@ -152,7 +152,22 @@ export default function ThreeMansionEngine() {
   });
   const [isMuted, setIsMuted] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
+  const [preloaderFading, setPreloaderFading] = useState(false);
   const [loadProgress, setLoadProgress] = useState(0);
+
+  // Logo assembly preloader refs & state
+  const logoWrapperRef = useRef<HTMLDivElement>(null);
+  const glowFlashRef = useRef<HTMLDivElement>(null);
+  const pieceTLRef = useRef<HTMLDivElement>(null);
+  const pieceTRRef = useRef<HTMLDivElement>(null);
+  const pieceBLRef = useRef<HTMLDivElement>(null);
+  const pieceBRRef = useRef<HTMLDivElement>(null);
+  const textBlockRef = useRef<HTMLDivElement>(null);
+  const progressBlockRef = useRef<HTMLDivElement>(null);
+  const logoTimelineRef = useRef<gsap.core.Timeline | null>(null);
+  const assetsLoadedRef = useRef(false);
+  const animFinishedRef = useRef(false);
+  const tryDismissPreloaderRef = useRef<() => void>(() => {});
 
   // References for live 3D wall hero canvas meshes & materials
   const heroArtRefs = useRef<
@@ -741,6 +756,190 @@ export default function ThreeMansionEngine() {
     });
   };
 
+  const playLogoAssemblyChime = () => {
+    if (isMuted) return;
+    try {
+      const ctx = getAudioContext();
+      const t = ctx.currentTime;
+
+      // Crystalline luxury dual chime (880Hz + 1320Hz harmonic shimmer)
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const click = ctx.createOscillator();
+      const gain1 = ctx.createGain();
+      const gain2 = ctx.createGain();
+      const clickGain = ctx.createGain();
+
+      osc1.type = "sine";
+      osc1.frequency.setValueAtTime(880, t);
+      osc1.frequency.exponentialRampToValueAtTime(876, t + 0.6);
+      gain1.gain.setValueAtTime(0.08, t);
+      gain1.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+
+      osc2.type = "sine";
+      osc2.frequency.setValueAtTime(1320, t);
+      osc2.frequency.exponentialRampToValueAtTime(1315, t + 0.5);
+      gain2.gain.setValueAtTime(0.04, t);
+      gain2.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+
+      // Micro click transient (clockwork precision latch)
+      click.type = "triangle";
+      click.frequency.setValueAtTime(440, t);
+      click.frequency.exponentialRampToValueAtTime(80, t + 0.03);
+      clickGain.gain.setValueAtTime(0.12, t);
+      clickGain.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
+
+      osc1.connect(gain1);
+      osc2.connect(gain2);
+      click.connect(clickGain);
+      gain1.connect(ctx.destination);
+      gain2.connect(ctx.destination);
+      clickGain.connect(ctx.destination);
+
+      osc1.start(t);
+      osc2.start(t);
+      click.start(t);
+      osc1.stop(t + 0.65);
+      osc2.stop(t + 0.55);
+      click.stop(t + 0.04);
+    } catch (_) {}
+  };
+
+  // 4-Quadrant Logo Assembly Sequence Animation
+  useEffect(() => {
+    animFinishedRef.current = false;
+
+    // Preload quadrant images into browser memory immediately
+    ["tl", "tr", "bl", "br"].forEach((q) => {
+      const img = new Image();
+      img.src = `/assets/mark_gold_${q}.png`;
+    });
+
+    if (!logoWrapperRef.current || !pieceTLRef.current) return;
+
+    const tl = gsap.timeline();
+    logoTimelineRef.current = tl;
+
+    // 1. Initial scattered positions & rotations
+    gsap.set(pieceTLRef.current, { x: -75, y: -65, rotation: -24, opacity: 0, scale: 0.8 });
+    gsap.set(pieceTRRef.current, { x: 75, y: -65, rotation: 24, opacity: 0, scale: 0.8 });
+    gsap.set(pieceBLRef.current, { x: -75, y: 65, rotation: 20, opacity: 0, scale: 0.8 });
+    gsap.set(pieceBRRef.current, { x: 75, y: 65, rotation: -20, opacity: 0, scale: 0.8 });
+
+    // Fade in while airborne
+    tl.to(
+      [pieceTLRef.current, pieceTRRef.current, pieceBLRef.current, pieceBRRef.current],
+      {
+        opacity: 1,
+        duration: 0.3,
+        ease: "power1.out",
+      },
+      0.1
+    );
+
+    // Converge inward simultaneously to lock in center
+    tl.to(
+      [pieceTLRef.current, pieceTRRef.current, pieceBLRef.current, pieceBRRef.current],
+      {
+        x: 0,
+        y: 0,
+        rotation: 0,
+        scale: 1,
+        duration: 1.25,
+        ease: "back.out(1.4)",
+        stagger: 0.03,
+      },
+      0.1
+    );
+
+    // 2. Exact moment of convergence -> glow flash burst, punch & chime
+    tl.call(() => {
+      playLogoAssemblyChime();
+    }, undefined, 1.35);
+
+    if (glowFlashRef.current) {
+      tl.to(
+        glowFlashRef.current,
+        {
+          opacity: 0.95,
+          scale: 1.4,
+          duration: 0.15,
+          ease: "power2.out",
+        },
+        1.35
+      ).to(
+        glowFlashRef.current,
+        {
+          opacity: 0,
+          scale: 2.2,
+          duration: 0.55,
+          ease: "power2.out",
+        },
+        1.5
+      );
+    }
+
+    tl.to(
+      logoWrapperRef.current,
+      {
+        scale: 1.06,
+        duration: 0.12,
+        yoyo: true,
+        repeat: 1,
+        ease: "power1.inOut",
+      },
+      1.35
+    );
+
+    // 3. Hold beat (~0.35s), then reveal wordmark
+    if (textBlockRef.current) {
+      tl.to(
+        textBlockRef.current,
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.7,
+          ease: "power2.out",
+        },
+        1.75
+      );
+    }
+
+    // 4. Reveal progress indicator
+    if (progressBlockRef.current) {
+      tl.to(
+        progressBlockRef.current,
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.6,
+          ease: "power2.out",
+        },
+        1.95
+      );
+    }
+
+    // 5. Completion callback at 2.45s: marks animation finished & starts idle breathing
+    tl.call(() => {
+      animFinishedRef.current = true;
+      tryDismissPreloaderRef.current();
+
+      if (logoWrapperRef.current) {
+        gsap.to(logoWrapperRef.current, {
+          filter: "drop-shadow(0 0 14px rgba(184,151,90,0.5))",
+          duration: 1.8,
+          repeat: -1,
+          yoyo: true,
+          ease: "sine.inOut",
+        });
+      }
+    }, undefined, 2.45);
+
+    return () => {
+      tl.kill();
+    };
+  }, []);
+
   useEffect(() => {
     if (!mountRef.current) return;
     const container = mountRef.current;
@@ -833,39 +1032,50 @@ export default function ThreeMansionEngine() {
     renderer.debug.checkShaderErrors = false;
 
     // --- 2. TEXTURE LOADING MANAGER ---
+    assetsLoadedRef.current = false;
     let triggerWarmUpGPU = () => {};
+    const tryDismissPreloader = () => {
+      if (assetsLoadedRef.current && animFinishedRef.current) {
+        setPreloaderFading(true);
+        triggerWarmUpGPU();
+        setTimeout(() => {
+          setIsLoading(false);
+          if (sceneStateRef.current.doorState === "loading") {
+            sceneStateRef.current.doorState = "ready";
+            setDoorState("ready");
+          }
+        }, 700);
+      }
+    };
+    tryDismissPreloaderRef.current = tryDismissPreloader;
+
     const loadingManager = new THREE.LoadingManager();
     loadingManager.onProgress = (url, itemsLoaded, itemsTotal) => {
       setLoadProgress(Math.round((itemsLoaded / itemsTotal) * 100));
     };
     loadingManager.onLoad = () => {
+      assetsLoadedRef.current = true;
+      tryDismissPreloader();
+    };
+    loadingManager.onError = (url) => {
+      console.warn("Texture load failed, continuing:", url);
+      assetsLoadedRef.current = true;
+      tryDismissPreloader();
+    };
+    // Fallback safety: ensure preloader is dismissed within 4s under all network conditions
+    const safetyTimer = setTimeout(() => {
+      assetsLoadedRef.current = true;
+      animFinishedRef.current = true;
+      setPreloaderFading(true);
+      triggerWarmUpGPU();
       setTimeout(() => {
         setIsLoading(false);
-        triggerWarmUpGPU();
         if (sceneStateRef.current.doorState === "loading") {
           sceneStateRef.current.doorState = "ready";
           setDoorState("ready");
         }
-      }, 300);
-    };
-    loadingManager.onError = (url) => {
-      console.warn("Texture load failed, continuing:", url);
-      setIsLoading(false);
-      triggerWarmUpGPU();
-      if (sceneStateRef.current.doorState === "loading") {
-        sceneStateRef.current.doorState = "ready";
-        setDoorState("ready");
-      }
-    };
-    // Fallback safety: ensure preloader is dismissed within 2s under all network conditions
-    const safetyTimer = setTimeout(() => {
-      setIsLoading(false);
-      triggerWarmUpGPU();
-      if (sceneStateRef.current.doorState === "loading") {
-        sceneStateRef.current.doorState = "ready";
-        setDoorState("ready");
-      }
-    }, 2000);
+      }, 500);
+    }, 4000);
 
     const textureLoader = new THREE.TextureLoader(loadingManager);
 
@@ -9090,27 +9300,79 @@ export default function ThreeMansionEngine() {
         </div>
       )}
 
-      {/* 9. LUXURY PRELOADER SCREEN */}
+      {/* 9. LUXURY PRELOADER SCREEN WITH ANIMATED LOGO ASSEMBLY */}
       {isLoading && (
-        <div className="fixed inset-0 z-50 bg-[#ebe2d6] flex flex-col items-center justify-center text-center p-8 transition-opacity duration-700">
+        <div
+          className={`fixed inset-0 z-50 bg-[#ebe2d6] flex flex-col items-center justify-center text-center p-8 transition-opacity duration-700 ${
+            preloaderFading ? "opacity-0 pointer-events-none" : "opacity-100 pointer-events-auto"
+          }`}
+        >
           <div className="flex flex-col items-center max-w-sm w-full">
-            <span className="font-serif text-3xl tracking-[0.3em] uppercase text-[#1e1915] mb-2 font-medium">
-              Gopal Lahoti
-            </span>
-            <span className="text-[10px] uppercase font-mono tracking-[0.4em] text-[#b8975a] mb-12 font-semibold">
-              House of Interiors
-            </span>
-
-            <div className="w-full h-[2px] bg-[#d9cbba] mb-4 overflow-hidden rounded-full">
+            {/* Animated 4-Quadrant Logo Assembly */}
+            <div ref={logoWrapperRef} className="relative w-[82px] h-[119px] mb-6 md:mb-7 select-none">
+              {/* Converging Snap Golden Burst */}
               <div
-                className="h-full bg-gradient-to-r from-[#b8975a] to-[#e5c38c] transition-all duration-300 ease-out"
-                style={{ width: `${loadProgress}%` }}
+                ref={glowFlashRef}
+                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-36 h-36 rounded-full pointer-events-none opacity-0 z-0"
+                style={{
+                  background:
+                    "radial-gradient(circle, rgba(229,195,140,0.85) 0%, rgba(184,151,90,0.4) 40%, rgba(235,226,214,0) 70%)",
+                }}
               />
+              {/* 4 Quadrants of the 'g' Monogram Mark */}
+              <div ref={pieceTLRef} className="absolute top-0 left-0 w-1/2 h-1/2 z-10 origin-bottom-right">
+                <img
+                  src="/assets/mark_gold_tl.png"
+                  alt=""
+                  className="w-full h-full object-contain pointer-events-none"
+                />
+              </div>
+              <div ref={pieceTRRef} className="absolute top-0 left-1/2 w-1/2 h-1/2 z-10 origin-bottom-left">
+                <img
+                  src="/assets/mark_gold_tr.png"
+                  alt=""
+                  className="w-full h-full object-contain pointer-events-none"
+                />
+              </div>
+              <div ref={pieceBLRef} className="absolute top-1/2 left-0 w-1/2 h-1/2 z-10 origin-top-right">
+                <img
+                  src="/assets/mark_gold_bl.png"
+                  alt=""
+                  className="w-full h-full object-contain pointer-events-none"
+                />
+              </div>
+              <div ref={pieceBRRef} className="absolute top-1/2 left-1/2 w-1/2 h-1/2 z-10 origin-top-left">
+                <img
+                  src="/assets/mark_gold_br.png"
+                  alt=""
+                  className="w-full h-full object-contain pointer-events-none"
+                />
+              </div>
             </div>
 
-            <div className="flex items-center justify-between w-full text-[10px] font-mono tracking-[0.3em] text-[#4d4033] font-medium">
-              <span>ILLUMINATING ARCHITECTURE</span>
-              <span>{loadProgress}%</span>
+            {/* Wordmark & Tagline */}
+            <div ref={textBlockRef} className="flex flex-col items-center w-full opacity-0 translate-y-3">
+              <span className="font-serif text-3xl tracking-[0.3em] uppercase text-[#1e1915] mb-2 font-medium">
+                Gopal Lahoti
+              </span>
+              <span className="text-[10px] uppercase font-mono tracking-[0.4em] text-[#b8975a] mb-10 md:mb-12 font-semibold">
+                House of Interiors
+              </span>
+            </div>
+
+            {/* Progress Track & Status */}
+            <div ref={progressBlockRef} className="w-full opacity-0 translate-y-2">
+              <div className="w-full h-[2px] bg-[#d9cbba] mb-4 overflow-hidden rounded-full">
+                <div
+                  className="h-full bg-gradient-to-r from-[#b8975a] to-[#e5c38c] transition-all duration-300 ease-out"
+                  style={{ width: `${loadProgress}%` }}
+                />
+              </div>
+
+              <div className="flex items-center justify-between w-full text-[10px] font-mono tracking-[0.3em] text-[#4d4033] font-medium">
+                <span>ILLUMINATING ARCHITECTURE</span>
+                <span>{loadProgress}%</span>
+              </div>
             </div>
           </div>
         </div>
