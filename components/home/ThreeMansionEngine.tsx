@@ -8366,7 +8366,7 @@ export default function ThreeMansionEngine() {
           const inspectBlend = inspectStateRef.current.blend;
           const hudOpacity = opacity * Math.max(0, 1 - inspectBlend * 1.5);
           hudRef.current.style.opacity = `${hudOpacity}`;
-          hudRef.current.style.transform = `translate3d(0, ${(1 - hudOpacity) * 30}px, 0)`;
+          hudRef.current.style.transform = `translate3d(-50%, ${(1 - hudOpacity) * 20}px, 0)`;
           hudRef.current.style.pointerEvents = hudOpacity > 0.1 ? "auto" : "none";
         }
       }
@@ -8566,127 +8566,124 @@ export default function ThreeMansionEngine() {
         </div>
       )}
 
-      {/* 5. DECOUPLED ROOM HUD OVERLAYS (FADES IN UPON CHAMBER ARRIVAL) */}
+      {/* 5. LUXURY HORIZONTAL CHAMBER CONSOLE (DOCKS AT BOTTOM, LEAVING ALL WALLS UNOBSTRUCTED) */}
       {activeChamber && (
         <div
           ref={hudRef}
-          className={`absolute left-4 right-4 md:left-16 md:right-auto top-16 md:top-24 z-30 max-w-none md:max-w-lg pointer-events-none transition-all duration-300 ease-out ${
-            inspectedCorridorMural ? "opacity-0 pointer-events-none -translate-y-4" : ""
+          className={`fixed bottom-14 md:bottom-16 left-1/2 -translate-x-1/2 z-30 w-[95vw] max-w-5xl pointer-events-none transition-all duration-300 ease-out ${
+            inspectedCorridorMural ? "opacity-0 pointer-events-none translate-y-6" : ""
           }`}
           style={{
             opacity: 0,
-            transform: "translate3d(0, 30px, 0)",
+            transform: "translate3d(-50%, 20px, 0)",
           }}
         >
-          <div className="inline-flex items-center space-x-2 md:space-x-3 mb-1.5 md:mb-3 px-2.5 py-0.5 md:px-3.5 md:py-1 rounded-full bg-[#241f1b]/95 border border-[#b8975a]/30">
-            <span className="text-[10px] md:text-[11px] font-mono tracking-[0.3em] md:tracking-[0.35em] uppercase text-[#e5c38c] font-medium">
-              {activeChamber.chapterNum}
-            </span>
-            <span className="w-4 md:w-5 h-[1px] bg-[#e5c38c]/50" />
-            <span className="text-[10px] md:text-[11px] tracking-[0.15em] md:tracking-[0.2em] uppercase text-white/80 font-light">
-              {activeChamber.location}
-            </span>
-          </div>
-
-          <h1 className="font-serif text-2xl sm:text-3xl md:text-5xl lg:text-6xl tracking-tight text-[#ffffff] leading-[0.95] mb-1.5 md:mb-3 font-light uppercase drop-shadow-[0_4px_12px_rgba(0,0,0,0.6)]">
-            {activeChamber.title1}
-            <br />
-            <span className="italic font-normal text-white/95">{activeChamber.title2}</span>
-          </h1>
-
-          <p className="text-[11px] md:text-sm text-white/90 font-light tracking-wide max-w-xs md:max-w-md mb-2 md:mb-4 leading-snug md:leading-relaxed drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)] bg-[#1e1915]/90 p-2 md:p-3 rounded-lg md:rounded-xl border border-white/10 line-clamp-2 md:line-clamp-none">
-            {activeChamber.subtitle}
-          </p>
-
-          <div className="flex flex-wrap items-center gap-2 mb-2 md:mb-4">
-            <button
-              onClick={() => setShowSpecs(true)}
-              className="pointer-events-auto inline-flex items-center space-x-1.5 md:space-x-2 text-[10px] md:text-[11px] tracking-[0.15em] md:tracking-[0.2em] uppercase text-[#fdfbf7] hover:text-[#181410] px-3 py-1.5 md:px-4 md:py-2.5 border border-[#b8975a]/50 hover:border-[#b8975a] rounded-full bg-[#241f1b]/95 hover:bg-[#b8975a] transition-all duration-300 group cursor-pointer shadow-xl font-medium"
-            >
-              <span>Chamber Details</span>
-              <ChevronRight size={12} className="group-hover:translate-x-1 transition-transform" />
-            </button>
-
-            {EXHIBITION_CATALOG[activeChamber.id] && EXHIBITION_CATALOG[activeChamber.id].length > 0 && (
-              <>
-                {/* Mobile & Tablet Toggle Button */}
-                <button
-                  onClick={() => setShowMobileGallery(!showMobileGallery)}
-                  className="pointer-events-auto lg:hidden inline-flex items-center space-x-1.5 text-[10px] sm:text-[11px] tracking-[0.15em] uppercase text-[#e5c38c] hover:text-[#181410] px-3 py-1.5 border border-[#e5c38c]/40 hover:border-[#e5c38c] rounded-full bg-[#1e1915]/95 hover:bg-[#e5c38c] transition-all duration-300 group cursor-pointer shadow-xl font-medium"
-                >
-                  <Layers size={12} className="text-[#e5c38c] group-hover:text-[#181410] transition-colors" />
-                  <span>Wall Art (5) {showMobileGallery ? "▲" : "▼"}</span>
-                </button>
-
-                {/* Desktop Gallery Button */}
-                <button
-                  onClick={() => setInspectedArtwork(EXHIBITION_CATALOG[activeChamber.id][0])}
-                  className="pointer-events-auto hidden lg:inline-flex items-center space-x-2 text-[11px] tracking-[0.2em] uppercase text-[#e5c38c] hover:text-[#181410] px-4 py-2.5 border border-[#e5c38c]/40 hover:border-[#e5c38c] rounded-full bg-[#1e1915]/95 hover:bg-[#e5c38c] transition-all duration-300 group cursor-pointer shadow-xl font-medium"
-                >
-                  <Layers size={13} className="text-[#e5c38c] group-hover:text-[#181410] transition-colors" />
-                  <span>Wall Gallery (5 Works)</span>
-                </button>
-              </>
-            )}
-          </div>
-
-          {/* Interactive Curated Wall Artwork Strip (Always on Desktop, Expandable on Mobile & Tablet) */}
-          {EXHIBITION_CATALOG[activeChamber.id] && (
-            <div
-              className={`pointer-events-auto bg-[#181412]/95 border border-[#b8975a]/40 rounded-xl lg:rounded-2xl p-2.5 lg:p-3.5 shadow-2xl max-w-sm lg:max-w-md ${
-                showMobileGallery ? "block" : "hidden lg:block"
-              }`}
-            >
-              <div className="flex items-center justify-between mb-2 text-[9px] lg:text-[10px] font-mono tracking-[0.2em] lg:tracking-[0.25em] uppercase text-[#e5c38c]">
-                <span className="flex items-center space-x-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#e5c38c] animate-pulse" />
-                  <span>Curated Wall Art</span>
-                </span>
-                <span className="text-white/60">Tap to Change</span>
+          <div className="pointer-events-auto flex flex-col md:flex-row items-center justify-between gap-2.5 md:gap-5 px-3.5 py-2.5 sm:px-5 sm:py-3 rounded-2xl bg-[#14100e]/92 backdrop-blur-md border border-[#b8975a]/40 shadow-[0_12px_45px_rgba(0,0,0,0.7)] text-white">
+            {/* Left: Chamber Identity, Title, Details */}
+            <div className="flex items-center justify-between md:justify-start w-full md:w-auto gap-3 min-w-0">
+              <div className="flex flex-col min-w-0">
+                <div className="flex items-center space-x-2 text-[9px] sm:text-[10px] font-mono tracking-[0.25em] uppercase text-[#e5c38c]">
+                  <span>{activeChamber.chapterNum}</span>
+                  <span className="text-white/30">•</span>
+                  <span className="text-white/70 tracking-[0.15em] truncate max-w-[130px] sm:max-w-[180px]">
+                    {activeChamber.location}
+                  </span>
+                </div>
+                <div className="flex items-center space-x-2.5 mt-0.5">
+                  <h2 className="font-serif text-base sm:text-lg md:text-xl lg:text-2xl tracking-wide text-white font-light uppercase leading-tight truncate">
+                    {activeChamber.title1}{" "}
+                    <span className="italic font-normal text-[#e5c38c]">
+                      {activeChamber.title2}
+                    </span>
+                  </h2>
+                </div>
+                <p className="text-[10px] sm:text-[11px] text-white/60 font-light tracking-wide truncate max-w-xs md:max-w-sm hidden sm:block mt-0.5">
+                  {activeChamber.subtitle}
+                </p>
               </div>
-              <div className="grid grid-cols-5 gap-1.5 md:gap-2">
-                {EXHIBITION_CATALOG[activeChamber.id].map((art, idx) => {
-                  const isSelected = activeArtworks[activeChamber.id] === art.id;
-                  return (
-                    <button
-                      key={art.id}
-                      onClick={() => handleSelectArtwork(activeChamber.id, art)}
-                      className={`group relative aspect-[4/3] rounded-md md:rounded-lg overflow-hidden border transition-all duration-300 cursor-pointer shadow-md bg-black/40 ${
-                        isSelected
-                          ? "border-[#e5c38c] ring-2 ring-[#e5c38c] shadow-[0_0_15px_rgba(229,195,140,0.75)] scale-105"
-                          : "border-white/20 hover:border-[#e5c38c]/70 hover:scale-105"
-                      }`}
-                      title={`Change wall artwork to: ${art.title} - ${art.project}`}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={art.thumbnail || art.image.replace("/assets/exhibition/", "/assets/exhibition/thumbs/")}
-                        alt={art.title}
-                        loading="lazy"
-                        decoding="async"
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                      />
-                      <div
-                        className={`absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent transition-opacity ${
-                          isSelected ? "opacity-15" : "opacity-60 group-hover:opacity-10"
-                        }`}
-                      />
-                      {isSelected && (
-                        <span className="absolute top-1 left-1 w-1.5 h-1.5 rounded-full bg-[#e5c38c] shadow-[0_0_6px_#e5c38c]" />
-                      )}
-                      <span
-                        className={`absolute bottom-0.5 right-0.5 md:bottom-1 md:right-1 text-[7px] md:text-[8px] font-mono px-0.5 md:px-1 rounded transition-colors ${
-                          isSelected ? "text-black bg-[#e5c38c] font-bold" : "text-white/90 bg-black/70"
-                        }`}
-                      >
-                        0{idx + 1}
-                      </span>
-                    </button>
-                  );
-                })}
+
+              {/* Action Buttons */}
+              <div className="flex items-center space-x-1.5 sm:space-x-2 flex-shrink-0 ml-auto md:ml-3">
+                <button
+                  onClick={() => setShowSpecs(true)}
+                  className="inline-flex items-center space-x-1 text-[9px] sm:text-[10px] tracking-[0.16em] uppercase text-[#fdfbf7] hover:text-[#181410] px-2.5 py-1 sm:px-3 sm:py-1.5 border border-[#b8975a]/50 hover:border-[#b8975a] rounded-full bg-[#241f1b]/95 hover:bg-[#b8975a] transition-all cursor-pointer font-medium shadow-sm"
+                  title="View architectural chamber specifications"
+                >
+                  <span>Details</span>
+                  <ChevronRight size={11} />
+                </button>
+                {EXHIBITION_CATALOG[activeChamber.id] && (
+                  <button
+                    onClick={() => setInspectedArtwork(EXHIBITION_CATALOG[activeChamber.id][0])}
+                    className="hidden lg:inline-flex items-center space-x-1 text-[9px] sm:text-[10px] tracking-[0.16em] uppercase text-[#e5c38c] hover:text-[#181410] px-2.5 py-1 sm:px-3 sm:py-1.5 border border-[#e5c38c]/40 hover:border-[#e5c38c] rounded-full bg-[#1e1915]/95 hover:bg-[#e5c38c] transition-all cursor-pointer font-medium shadow-sm"
+                    title="Open Full 4K Exhibition Gallery"
+                  >
+                    <Layers size={11} />
+                    <span>Gallery</span>
+                  </button>
+                )}
               </div>
             </div>
-          )}
+
+            {/* Subtle Divider */}
+            {EXHIBITION_CATALOG[activeChamber.id] && (
+              <div className="hidden md:block w-[1px] h-9 bg-gradient-to-b from-transparent via-[#b8975a]/40 to-transparent flex-shrink-0" />
+            )}
+
+            {/* Right: Curated Wall Art Thumbnail Strip ("horizontal line below") */}
+            {EXHIBITION_CATALOG[activeChamber.id] && (
+              <div className="flex flex-col items-center md:items-end w-full md:w-auto flex-shrink-0">
+                <div className="flex items-center justify-between w-full mb-1 text-[8px] sm:text-[9px] font-mono tracking-[0.2em] uppercase text-[#e5c38c]">
+                  <span className="flex items-center space-x-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#e5c38c] animate-pulse" />
+                    <span>Curated Wall Art</span>
+                  </span>
+                  <span className="text-white/40 text-[8px] ml-2">Tap to Change</span>
+                </div>
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  {EXHIBITION_CATALOG[activeChamber.id].map((art, idx) => {
+                    const isSelected = activeArtworks[activeChamber.id] === art.id;
+                    return (
+                      <button
+                        key={art.id}
+                        onClick={() => handleSelectArtwork(activeChamber.id, art)}
+                        className={`group relative w-11 h-8 sm:w-13 sm:h-9 md:w-15 md:h-10 lg:w-18 lg:h-11 rounded-md overflow-hidden border transition-all duration-300 cursor-pointer shadow-md bg-black/40 flex-shrink-0 ${
+                          isSelected
+                            ? "border-[#e5c38c] ring-2 ring-[#e5c38c] shadow-[0_0_12px_rgba(229,195,140,0.75)] scale-105"
+                            : "border-white/20 hover:border-[#e5c38c]/70 hover:scale-105"
+                        }`}
+                        title={`Change wall artwork to: ${art.title} - ${art.project}`}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={art.thumbnail || art.image.replace("/assets/exhibition/", "/assets/exhibition/thumbs/")}
+                          alt={art.title}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                        />
+                        <div
+                          className={`absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent transition-opacity ${
+                            isSelected ? "opacity-10" : "opacity-50 group-hover:opacity-10"
+                          }`}
+                        />
+                        {isSelected && (
+                          <span className="absolute top-0.5 left-0.5 w-1.5 h-1.5 rounded-full bg-[#e5c38c] shadow-[0_0_6px_#e5c38c]" />
+                        )}
+                        <span
+                          className={`absolute bottom-0.5 right-0.5 text-[7px] font-mono px-0.5 rounded transition-colors ${
+                            isSelected ? "text-black bg-[#e5c38c] font-bold" : "text-white/90 bg-black/70"
+                          }`}
+                        >
+                          0{idx + 1}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
