@@ -12,6 +12,7 @@ interface ChamberInfo {
   chapterNum: string;
   title1: string;
   title2: string;
+  timelineTitle: string;
   subtitle: string;
   location: string;
   sqft: string;
@@ -29,6 +30,7 @@ const CHAMBER_DATA: ChamberInfo[] = [
     chapterNum: "CHAMBER I/VI",
     title1: "GRAND",
     title2: "LIVING",
+    timelineTitle: "Grand Living",
     subtitle: "Italian Black Marble & Double-Height Ambient Lounges",
     location: "Koregaon Park Estate, Pune",
     sqft: "5,400 SQ. FT.",
@@ -45,6 +47,7 @@ const CHAMBER_DATA: ChamberInfo[] = [
     chapterNum: "CHAMBER II/VI",
     title1: "VERSACE",
     title2: "SUITE",
+    timelineTitle: "Versace Suite",
     subtitle: "Acoustic Oak Paneling & Tailored Leather Headboard",
     location: "Worli Sea Face, Mumbai",
     sqft: "850 SQ. FT.",
@@ -61,6 +64,7 @@ const CHAMBER_DATA: ChamberInfo[] = [
     chapterNum: "CHAMBER III/VI",
     title1: "SACRED",
     title2: "SANCTUM",
+    timelineTitle: "Sacred Sanctum",
     subtitle: "Illuminated Onyx Halo & Gayatri Mantra Wall Art",
     location: "Amanora Park Town, Pune",
     sqft: "450 SQ. FT.",
@@ -77,6 +81,7 @@ const CHAMBER_DATA: ChamberInfo[] = [
     chapterNum: "CHAMBER IV/VI",
     title1: "EXECUTIVE",
     title2: "BOARDROOM",
+    timelineTitle: "Executive Boardroom",
     subtitle: "Italian Black Marble & Presidential Executive Suites",
     location: "BKC Commercial Hub, Mumbai",
     sqft: "3,800 SQ. FT.",
@@ -93,6 +98,7 @@ const CHAMBER_DATA: ChamberInfo[] = [
     chapterNum: "CHAMBER V/VI",
     title1: "ROYAL",
     title2: "SALON",
+    timelineTitle: "Royal Living",
     subtitle: "Backlit Marble Media Wall & Cantilevered Floating Staircase",
     location: "Koregaon Park Estate, Pune",
     sqft: "4,600 SQ. FT.",
@@ -109,6 +115,7 @@ const CHAMBER_DATA: ChamberInfo[] = [
     chapterNum: "CHAMBER VI/VI",
     title1: "CORPORATE",
     title2: "RECEPTION",
+    timelineTitle: "Corporate Lobby",
     subtitle: "Sculptural Brass Concierge & Chevron Timber Foyer",
     location: "BKC Commercial Hub, Mumbai",
     sqft: "3,200 SQ. FT.",
@@ -8742,42 +8749,69 @@ export default function ThreeMansionEngine() {
         </div>
       )}
 
-      {/* 7. FIXED BOTTOM NAVIGATION BAR */}
+      {/* 7. FIXED BOTTOM NAVIGATION BAR / TIMELINE */}
       {isDoorOpen && !isLightingSequence && (
         <nav
-          className="fixed bottom-0 left-0 w-full z-40 py-2.5 md:py-4 px-3 md:px-16 flex flex-col md:flex-row items-center justify-between border-t border-[#b8975a]/30 bg-[#1a1614]/98 pointer-events-none shadow-2xl animate-fadeIn"
+          className="fixed bottom-0 left-0 w-full z-40 py-2.5 md:py-3.5 px-3 md:px-10 lg:px-14 flex flex-col md:flex-row items-center justify-between border-t border-[#b8975a]/40 bg-[#120e0c]/96 backdrop-blur-md pointer-events-none shadow-[0_-12px_40px_rgba(0,0,0,0.85)] animate-fadeIn"
           style={{ paddingBottom: "max(0.6rem, env(safe-area-inset-bottom))" }}
         >
           {/* Continuous Gold Scroll Progress Line */}
-          <div className="absolute top-0 left-0 w-full h-[2.5px] bg-black/40 pointer-events-none">
+          <div className="absolute top-0 left-0 w-full h-[2.5px] bg-black/60 pointer-events-none">
             <div
               ref={progressLineRef}
-              className="h-full bg-gradient-to-r from-[#b8975a] via-[#e5c38c] to-[#fff3d4] transition-all duration-75 ease-out shadow-[0_0_8px_rgba(184,151,90,0.8)]"
+              className="h-full bg-gradient-to-r from-[#b8975a] via-[#e5c38c] to-[#fff3d4] transition-all duration-75 ease-out shadow-[0_0_10px_rgba(229,195,140,0.9)]"
               style={{ width: "0%" }}
             />
           </div>
 
-          {/* Desktop Room Navigation Links */}
-          <div className="hidden lg:flex pointer-events-auto items-center space-x-6 xl:space-x-10 text-[11px] font-mono tracking-[0.25em] uppercase text-neutral-400">
-            {CHAMBER_DATA.map((ch) => {
+          {/* Desktop Timeline Navigation: High-Contrast, Elegant Serif Titles */}
+          <div className="hidden lg:flex pointer-events-auto items-center space-x-1.5 xl:space-x-4">
+            {CHAMBER_DATA.map((ch, idx) => {
               const isCurrent = activeChamber?.id === ch.id;
               return (
                 <button
                   key={ch.id}
                   onClick={() => flyToChamber(ch.heroProgress)}
-                  className={`transition-colors duration-300 flex items-center space-x-2 py-1 cursor-pointer ${
+                  className={`group relative flex items-center space-x-2 px-3 py-1.5 rounded-full transition-all duration-300 cursor-pointer ${
                     isCurrent
-                      ? "text-[#e5c38c] font-semibold"
-                      : "hover:text-[#fbf8f2] text-neutral-400"
+                      ? "bg-[#b8975a]/25 border border-[#e5c38c] shadow-[0_0_15px_rgba(229,195,140,0.35)]"
+                      : "hover:bg-white/10 border border-transparent hover:border-[#b8975a]/40"
                   }`}
+                  title={`Navigate to Chamber ${idx + 1}: ${ch.timelineTitle}`}
                 >
-                  <span
-                    className="w-2 h-2 rounded-full transition-colors"
-                    style={{ backgroundColor: isCurrent ? "#e5c38c" : "rgba(255,255,255,0.25)" }}
-                  />
-                  <span>
-                    {ch.chapterNum.split("/")[0]} {ch.title1}
+                  {/* Jewel-like Node Indicator */}
+                  <span className="relative flex items-center justify-center flex-shrink-0">
+                    <span
+                      className={`rounded-full transition-all duration-300 ${
+                        isCurrent
+                          ? "w-2.5 h-2.5 bg-[#fce8c3] shadow-[0_0_8px_#e5c38c]"
+                          : "w-2 h-2 bg-[#b8975a]/70 group-hover:bg-[#e5c38c] group-hover:scale-125"
+                      }`}
+                    />
+                    {isCurrent && (
+                      <span className="absolute -inset-1 rounded-full border border-[#e5c38c]/60 animate-ping opacity-40 pointer-events-none" />
+                    )}
                   </span>
+
+                  {/* Chapter Numeral & Full Elegant Room Name */}
+                  <div className="flex items-center space-x-1.5 whitespace-nowrap">
+                    <span
+                      className={`font-mono text-[10px] tracking-widest font-semibold transition-colors ${
+                        isCurrent ? "text-[#f5d59a]" : "text-[#b8975a] group-hover:text-[#e5c38c]"
+                      }`}
+                    >
+                      0{idx + 1}
+                    </span>
+                    <span
+                      className={`font-serif tracking-[0.06em] text-[12px] xl:text-[13px] transition-colors ${
+                        isCurrent
+                          ? "text-[#ffffff] font-medium drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]"
+                          : "text-[#eee6d8] group-hover:text-white"
+                      }`}
+                    >
+                      {ch.timelineTitle}
+                    </span>
+                  </div>
                 </button>
               );
             })}
@@ -8791,26 +8825,27 @@ export default function ThreeMansionEngine() {
                 const prevIdx = Math.max(0, currentIdx - 1);
                 flyToChamber(CHAMBER_DATA[prevIdx].heroProgress);
               }}
-              className="p-1.5 sm:p-2 rounded-full border border-white/10 text-white/80 hover:text-[#e5c38c] transition-colors cursor-pointer"
+              className="p-1.5 sm:p-2 rounded-full border border-white/15 text-white/90 hover:text-[#e5c38c] transition-colors cursor-pointer bg-white/5"
               title="Previous Chamber"
             >
               <ChevronLeft size={16} />
             </button>
 
             <div className="flex items-center space-x-1.5 sm:space-x-2 overflow-x-auto no-scrollbar py-0.5 mx-2">
-              {CHAMBER_DATA.map((ch) => {
+              {CHAMBER_DATA.map((ch, idx) => {
                 const isCurrent = activeChamber?.id === ch.id;
                 return (
                   <button
                     key={ch.id}
                     onClick={() => flyToChamber(ch.heroProgress)}
-                    className={`px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[9px] sm:text-[10px] font-mono tracking-wider transition-all whitespace-nowrap cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-full text-[10px] sm:text-[11px] font-serif tracking-wide transition-all whitespace-nowrap cursor-pointer flex items-center space-x-1.5 ${
                       isCurrent
-                        ? "bg-[#e5c38c] text-black font-bold shadow-[0_0_10px_rgba(229,195,140,0.6)]"
-                        : "bg-white/5 text-neutral-400 border border-white/10"
+                        ? "bg-[#e5c38c] text-black font-semibold shadow-[0_0_12px_rgba(229,195,140,0.6)]"
+                        : "bg-white/10 text-[#eee6d8] border border-[#b8975a]/30 hover:text-white"
                     }`}
                   >
-                    {ch.chapterNum.split("/")[0]}
+                    <span className="font-mono text-[9px] opacity-75">0{idx + 1}</span>
+                    <span>{ch.timelineTitle}</span>
                   </button>
                 );
               })}
@@ -8822,7 +8857,7 @@ export default function ThreeMansionEngine() {
                 const nextIdx = Math.min(CHAMBER_DATA.length - 1, currentIdx + 1);
                 flyToChamber(CHAMBER_DATA[nextIdx].heroProgress);
               }}
-              className="p-1.5 sm:p-2 rounded-full border border-white/10 text-white/80 hover:text-[#e5c38c] transition-colors cursor-pointer"
+              className="p-1.5 sm:p-2 rounded-full border border-white/15 text-white/90 hover:text-[#e5c38c] transition-colors cursor-pointer bg-white/5"
               title="Next Chamber"
             >
               <ChevronRight size={16} />
@@ -8834,9 +8869,11 @@ export default function ThreeMansionEngine() {
           </div>
 
           {/* Desktop Global Progress Indicator */}
-          <div className="hidden lg:flex items-center space-x-3 text-[10px] font-mono tracking-[0.25em] text-[#d4c3b2]">
-            <span>SPATIAL PROGRESS</span>
-            <span ref={progressTextRef} className="text-[#e5c38c] font-semibold">0%</span>
+          <div className="hidden lg:flex items-center space-x-2.5 text-[10px] font-mono tracking-[0.22em] text-[#d4c3b2]">
+            <span className="text-white/60">SPATIAL PROGRESS</span>
+            <span ref={progressTextRef} className="text-[#f5d59a] font-bold text-xs min-w-[34px] text-right">
+              0%
+            </span>
           </div>
         </nav>
       )}
