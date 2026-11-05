@@ -3817,205 +3817,266 @@ export default function ThreeMansionEngine() {
     const createChamberSignTexture = (
       roman: string,
       name: string,
+      subtitle: string,
       theme: string,
-      arrowDir: "left" | "right",
-      isReverse = false
+      arrowDir: "left" | "right" | "crest"
     ) => {
       const canvas = document.createElement("canvas");
-      canvas.width = 1024;
-      canvas.height = 384;
+      canvas.width = 1536;
+      canvas.height = 640;
       const ctx = canvas.getContext("2d");
       if (!ctx) return new THREE.CanvasTexture(canvas);
 
-      const w = 1024;
-      const h = 384;
+      const w = 1536;
+      const h = 640;
 
       // 1. Luxury thematic background
       let bgGrad: CanvasGradient;
       if (theme === "grand") {
         // Deep walnut & smoked caramel timber with warm amber tones
         bgGrad = ctx.createLinearGradient(0, 0, w, h);
-        bgGrad.addColorStop(0, "#19120c");
-        bgGrad.addColorStop(0.3, "#271c14");
-        bgGrad.addColorStop(0.7, "#21160f");
-        bgGrad.addColorStop(1, "#150e09");
+        bgGrad.addColorStop(0, "#100c08");
+        bgGrad.addColorStop(0.25, "#1e1610");
+        bgGrad.addColorStop(0.5, "#150f0a");
+        bgGrad.addColorStop(0.75, "#221812");
+        bgGrad.addColorStop(1, "#0e0a07");
       } else if (theme === "versace") {
-        // High-gloss midnight onyx lacquer
+        // High-gloss midnight Nero Marquina onyx lacquer
         bgGrad = ctx.createLinearGradient(0, 0, w, h);
         bgGrad.addColorStop(0, "#080606");
-        bgGrad.addColorStop(0.5, "#181414");
-        bgGrad.addColorStop(1, "#070505");
+        bgGrad.addColorStop(0.35, "#141111");
+        bgGrad.addColorStop(0.65, "#181414");
+        bgGrad.addColorStop(1, "#060505");
       } else if (theme === "sacred") {
         // Handcrafted aromatic teakwood / sandalwood with warm temple amber glow
         bgGrad = ctx.createLinearGradient(0, 0, w, h);
-        bgGrad.addColorStop(0, "#1c1209");
-        bgGrad.addColorStop(0.4, "#2e1c10");
-        bgGrad.addColorStop(0.7, "#26160b");
-        bgGrad.addColorStop(1, "#180e07");
+        bgGrad.addColorStop(0, "#140c06");
+        bgGrad.addColorStop(0.3, "#26170d");
+        bgGrad.addColorStop(0.7, "#1e120a");
+        bgGrad.addColorStop(1, "#110904");
       } else if (theme === "executive") {
         // Precision architectural brushed champagne bronze
         bgGrad = ctx.createLinearGradient(0, 0, w, h);
-        bgGrad.addColorStop(0, "#221b14");
-        bgGrad.addColorStop(0.4, "#332a20");
-        bgGrad.addColorStop(0.8, "#281f17");
-        bgGrad.addColorStop(1, "#1c1610");
+        bgGrad.addColorStop(0, "#1c1610");
+        bgGrad.addColorStop(0.3, "#2e241a");
+        bgGrad.addColorStop(0.7, "#241c14");
+        bgGrad.addColorStop(1, "#18120c");
       } else if (theme === "royal") {
         // Imperial burgundy-toned burnished bronze
         bgGrad = ctx.createLinearGradient(0, 0, w, h);
-        bgGrad.addColorStop(0, "#1b0b0e");
-        bgGrad.addColorStop(0.4, "#2d1318");
-        bgGrad.addColorStop(0.8, "#220e12");
-        bgGrad.addColorStop(1, "#16080a");
+        bgGrad.addColorStop(0, "#150709");
+        bgGrad.addColorStop(0.3, "#280f14");
+        bgGrad.addColorStop(0.7, "#1d0a0e");
+        bgGrad.addColorStop(1, "#120507");
       } else {
-        // Contemporary satin brass with smoked oak
+        // Contemporary satin brass with smoked chevron oak
         bgGrad = ctx.createLinearGradient(0, 0, w, h);
-        bgGrad.addColorStop(0, "#141416");
-        bgGrad.addColorStop(0.5, "#222227");
-        bgGrad.addColorStop(1, "#101012");
+        bgGrad.addColorStop(0, "#0f0f12");
+        bgGrad.addColorStop(0.3, "#1c1c22");
+        bgGrad.addColorStop(0.7, "#16161b");
+        bgGrad.addColorStop(1, "#0c0c0e");
       }
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, w, h);
 
-      // Fine brushed horizontal metallic grain
-      ctx.fillStyle = "rgba(229, 195, 140, 0.038)";
-      for (let i = 0; i < 50; i++) {
-        ctx.fillRect(0, Math.random() * h, w, 1 + Math.random() * 2);
+      // Fine organic grain wisps & luxury metallic brush
+      ctx.strokeStyle = "rgba(229, 195, 140, 0.045)";
+      for (let i = 0; i < 45; i++) {
+        ctx.beginPath();
+        ctx.lineWidth = 1 + Math.random() * 2;
+        const y = Math.random() * h;
+        ctx.moveTo(0, y);
+        ctx.bezierCurveTo(w * 0.3, y + Math.random() * 30 - 15, w * 0.7, y + Math.random() * 30 - 15, w, y);
+        ctx.stroke();
       }
 
       // Outer gilded filigree border
       ctx.strokeStyle = "#c59b48";
-      ctx.lineWidth = 6;
-      ctx.strokeRect(16, 16, w - 32, h - 32);
+      ctx.lineWidth = 8;
+      ctx.strokeRect(20, 20, w - 40, h - 40);
 
       // Inner gold inlay rule
       ctx.strokeStyle = "#e5c38c";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(26, 26, w - 52, h - 52);
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(34, 34, w - 68, h - 68);
 
-      // Distinctive theme-based corner embellishments
-      ctx.fillStyle = "#e5c38c";
-      if (theme === "versace") {
-        // Classical Greek fret / key corner brackets
-        const corners = [[26, 26], [w - 26, 26], [26, h - 26], [w - 26, h - 26]];
-        corners.forEach(([cx, cy], cIdx) => {
-          const dx = cIdx % 2 === 0 ? 1 : -1;
-          const dy = cIdx < 2 ? 1 : -1;
-          ctx.strokeStyle = "#e5c38c";
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.moveTo(cx + dx * 24, cy);
-          ctx.lineTo(cx, cy);
-          ctx.lineTo(cx, cy + dy * 24);
-          ctx.stroke();
-        });
-      } else if (theme === "sacred") {
-        // Sacred lotus petal / diamond florets at 4 corners
-        [[26, 26], [w - 26, 26], [26, h - 26], [w - 26, h - 26]].forEach(([cx, cy]) => {
-          ctx.beginPath();
-          ctx.arc(cx, cy, 7, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = "#c59b48";
-          ctx.lineWidth = 2;
-          ctx.stroke();
-        });
-      } else {
-        // Regal pyramid rosette studs
-        [[26, 26], [w - 26, 26], [26, h - 26], [w - 26, h - 26]].forEach(([cx, cy]) => {
-          ctx.beginPath();
-          ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      }
+      // 4 Corner Rosettes
+      const corners = [[34, 34], [w - 34, 34], [34, h - 34], [w - 34, h - 34]];
+      corners.forEach(([cBossX, cBossY]) => {
+        ctx.fillStyle = "#e5c38c";
+        ctx.beginPath();
+        ctx.arc(cBossX, cBossY, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#b8975a";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
 
-      // Chapter designation text: "C H A M B E R   I"
+      // 1. Chapter Label: CHAMBER I
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.font = "bold 28px 'Cinzel', 'Playfair Display', 'Georgia', serif";
+      ctx.font = "600 32px 'Cinzel', 'Playfair Display', 'Georgia', serif";
       ctx.fillStyle = "#e5c38c";
-      const chapterStr = `CHAMBER ${roman}`.split("").join(" ");
-      ctx.fillText(chapterStr, w / 2, 70);
+      const chapterStr = `◆   C H A M B E R   ${roman}   ◆`;
+      ctx.fillText(chapterStr, w / 2, 95);
 
-      // Ornamental gold dividing bar with center diamond
-      ctx.strokeStyle = "#c59b48";
-      ctx.lineWidth = 2;
+      // Gold divider rule
+      ctx.strokeStyle = "#b8975a";
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(w / 2 - 150, 110);
-      ctx.lineTo(w / 2 - 28, 110);
-      ctx.moveTo(w / 2 + 28, 110);
-      ctx.lineTo(w / 2 + 150, 110);
+      ctx.moveTo(w / 2 - 220, 140);
+      ctx.lineTo(w / 2 - 35, 140);
+      ctx.moveTo(w / 2 + 35, 140);
+      ctx.lineTo(w / 2 + 220, 140);
       ctx.stroke();
 
       ctx.fillStyle = "#e5c38c";
       ctx.beginPath();
-      ctx.moveTo(w / 2, 103);
-      ctx.lineTo(w / 2 + 7, 110);
-      ctx.lineTo(w / 2, 117);
-      ctx.lineTo(w / 2 - 7, 110);
+      ctx.moveTo(w / 2, 133);
+      ctx.lineTo(w / 2 + 8, 140);
+      ctx.lineTo(w / 2, 147);
+      ctx.lineTo(w / 2 - 8, 140);
       ctx.closePath();
       ctx.fill();
 
-      // Main room title
-      const fontSize = name.length > 17 ? 54 : 64;
+      // 2. HERO ROOM NAME (DOMINANT ELEMENT)
+      const fontSize = name.length > 17 ? 70 : 82;
       ctx.font = `bold ${fontSize}px 'Cinzel', 'Playfair Display', 'Georgia', serif`;
       ctx.fillStyle = "rgba(0, 0, 0, 0.95)";
-      ctx.fillText(name, w / 2 + 2, 198);
+      ctx.fillText(name, w / 2 + 3, 248);
 
-      const textGrad = ctx.createLinearGradient(0, 160, 0, 230);
+      const textGrad = ctx.createLinearGradient(0, 200, 0, 290);
       textGrad.addColorStop(0, "#ffffff");
-      textGrad.addColorStop(0.25, "#fff1d0");
+      textGrad.addColorStop(0.2, "#fff1d0");
       textGrad.addColorStop(0.55, "#e5c38c");
       textGrad.addColorStop(0.85, "#b8975a");
       textGrad.addColorStop(1, "#8c6b32");
       ctx.fillStyle = textGrad;
-      ctx.fillText(name, w / 2, 195);
+      ctx.fillText(name, w / 2, 245);
 
-      // Directional arrow flourish pointing into that room's entrance!
-      const arrowY = 296;
-      ctx.strokeStyle = "#e5c38c";
-      ctx.fillStyle = "#e5c38c";
-      ctx.lineWidth = 4.5;
+      // 3. Ornate Engraved Compass-Style Directional Arrow
+      const cx = w / 2;
+      const cy = 390;
 
-      const effectiveDir = isReverse ? (arrowDir === "left" ? "right" : "left") : arrowDir;
-
-      if (effectiveDir === "left") {
-        const ax = w / 2;
-        // Shaft with decorative flourish notches
+      if (arrowDir === "crest") {
+        // Heritage Monogram Crest for back face
+        ctx.strokeStyle = "#b8975a";
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.moveTo(ax + 115, arrowY);
-        ctx.lineTo(ax - 115, arrowY);
+        ctx.arc(cx, cy, 32, 0, Math.PI * 2);
         ctx.stroke();
-        // Gilded spearhead pointing LEFT into the room
-        ctx.beginPath();
-        ctx.moveTo(ax - 130, arrowY);
-        ctx.lineTo(ax - 98, arrowY - 17);
-        ctx.lineTo(ax - 105, arrowY);
-        ctx.lineTo(ax - 98, arrowY + 17);
-        ctx.closePath();
-        ctx.fill();
-        // Feather tail on the right
-        ctx.beginPath();
-        ctx.arc(ax + 120, arrowY, 5.5, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.font = "bold 36px 'Cinzel', serif";
+        ctx.fillStyle = "#e5c38c";
+        ctx.fillText("G L", cx, cy + 2);
       } else {
-        const ax = w / 2;
-        // Shaft
+        // Outer compass ring
+        ctx.strokeStyle = "#b8975a";
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.moveTo(ax - 115, arrowY);
-        ctx.lineTo(ax + 115, arrowY);
+        ctx.arc(cx, cy, 26, 0, Math.PI * 2);
         ctx.stroke();
-        // Gilded spearhead pointing RIGHT into the room
+
+        ctx.strokeStyle = "#e5c38c";
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(ax + 130, arrowY);
-        ctx.lineTo(ax + 98, arrowY - 17);
-        ctx.lineTo(ax + 105, arrowY);
-        ctx.lineTo(ax + 98, arrowY + 17);
-        ctx.closePath();
-        ctx.fill();
-        // Feather tail on the left
+        ctx.arc(cx, cy, 21, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 4 Faceted Cardinal Points of Compass Rose Star
+        for (let i = 0; i < 4; i++) {
+          const ang = (i * Math.PI) / 2;
+          const angNext = ang + Math.PI / 4;
+          // Light facet
+          ctx.fillStyle = "#fff0d0";
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + Math.cos(ang) * 24, cy + Math.sin(ang) * 24);
+          ctx.lineTo(cx + Math.cos(angNext) * 8, cy + Math.sin(angNext) * 8);
+          ctx.closePath();
+          ctx.fill();
+          // Dark facet
+          ctx.fillStyle = "#b8975a";
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + Math.cos(angNext) * 8, cy + Math.sin(angNext) * 8);
+          ctx.lineTo(cx + Math.cos(ang + Math.PI / 2) * 24, cy + Math.sin(ang + Math.PI / 2) * 24);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Center jewel
+        ctx.fillStyle = "#fff5df";
         ctx.beginPath();
-        ctx.arc(ax - 120, arrowY, 5.5, 0, Math.PI * 2);
+        ctx.arc(cx, cy, 4, 0, Math.PI * 2);
         ctx.fill();
+
+        // Tapered gilded needle & arrow pointing INTO the room
+        ctx.strokeStyle = "#e5c38c";
+        ctx.lineWidth = 4.5;
+
+        if (arrowDir === "left") {
+          // Left needle extending towards the room entrance on the left!
+          ctx.beginPath();
+          ctx.moveTo(cx - 26, cy);
+          ctx.lineTo(cx - 180, cy);
+          ctx.moveTo(cx + 26, cy);
+          ctx.lineTo(cx + 140, cy);
+          ctx.stroke();
+
+          // Barbed gilded spearhead pointing LEFT into room
+          ctx.fillStyle = "#e5c38c";
+          ctx.beginPath();
+          ctx.moveTo(cx - 210, cy);
+          ctx.lineTo(cx - 172, cy - 20);
+          ctx.lineTo(cx - 180, cy);
+          ctx.lineTo(cx - 172, cy + 20);
+          ctx.closePath();
+          ctx.fill();
+
+          // Swallowtail feather fletching on right
+          ctx.fillStyle = "#b8975a";
+          ctx.beginPath();
+          ctx.moveTo(cx + 140, cy);
+          ctx.lineTo(cx + 168, cy - 14);
+          ctx.lineTo(cx + 156, cy);
+          ctx.lineTo(cx + 168, cy + 14);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // Right needle extending towards the room entrance on the right!
+          ctx.beginPath();
+          ctx.moveTo(cx + 26, cy);
+          ctx.lineTo(cx + 180, cy);
+          ctx.moveTo(cx - 26, cy);
+          ctx.lineTo(cx - 140, cy);
+          ctx.stroke();
+
+          // Barbed gilded spearhead pointing RIGHT into room
+          ctx.fillStyle = "#e5c38c";
+          ctx.beginPath();
+          ctx.moveTo(cx + 210, cy);
+          ctx.lineTo(cx + 172, cy - 20);
+          ctx.lineTo(cx + 180, cy);
+          ctx.lineTo(cx + 172, cy + 20);
+          ctx.closePath();
+          ctx.fill();
+
+          // Swallowtail feather fletching on left
+          ctx.fillStyle = "#b8975a";
+          ctx.beginPath();
+          ctx.moveTo(cx - 140, cy);
+          ctx.lineTo(cx - 168, cy - 14);
+          ctx.lineTo(cx - 156, cy);
+          ctx.lineTo(cx - 168, cy + 14);
+          ctx.closePath();
+          ctx.fill();
+        }
       }
+
+      // 4. Subtitle
+      ctx.font = "500 24px 'Cinzel', 'Playfair Display', 'Georgia', serif";
+      ctx.fillStyle = "#c9a961";
+      ctx.fillText(`✦   ${subtitle}   ✦`, w / 2, 530);
 
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -4029,9 +4090,10 @@ export default function ThreeMansionEngine() {
         dir: -1,
         roman: "I",
         name: "GRAND LIVING",
+        subtitle: "ITALIAN MARBLE RESIDENCE",
         theme: "grand",
-        boardW: 1.65,
-        boardH: 0.58,
+        boardW: 1.68,
+        boardH: 0.60,
       },
       {
         z: -45,
@@ -4039,9 +4101,10 @@ export default function ThreeMansionEngine() {
         dir: 1,
         roman: "II",
         name: "VERSACE SUITE",
+        subtitle: "ACOUSTIC OAK MASTER SUITE",
         theme: "versace",
-        boardW: 1.60,
-        boardH: 0.58,
+        boardW: 1.62,
+        boardH: 0.60,
       },
       {
         z: -70,
@@ -4049,9 +4112,10 @@ export default function ThreeMansionEngine() {
         dir: -1,
         roman: "III",
         name: "SACRED SANCTUM",
+        subtitle: "CELESTIAL ONYX SANCTUARY",
         theme: "sacred",
-        boardW: 1.70,
-        boardH: 0.60,
+        boardW: 1.72,
+        boardH: 0.62,
       },
       {
         z: -95,
@@ -4059,9 +4123,10 @@ export default function ThreeMansionEngine() {
         dir: 1,
         roman: "IV",
         name: "EXECUTIVE BOARDROOM",
+        subtitle: "PRESIDENTIAL DIRECTORS SUITE",
         theme: "executive",
-        boardW: 1.75,
-        boardH: 0.56,
+        boardW: 1.78,
+        boardH: 0.58,
       },
       {
         z: -120,
@@ -4069,9 +4134,10 @@ export default function ThreeMansionEngine() {
         dir: -1,
         roman: "V",
         name: "ROYAL SALON",
+        subtitle: "IMPERIAL SALON & STAIRCASE",
         theme: "royal",
-        boardW: 1.62,
-        boardH: 0.62,
+        boardW: 1.65,
+        boardH: 0.64,
       },
       {
         z: -145,
@@ -4079,9 +4145,10 @@ export default function ThreeMansionEngine() {
         dir: 1,
         roman: "VI",
         name: "CORPORATE RECEPTION",
+        subtitle: "SCULPTURAL BRASS ATRIUM",
         theme: "corporate",
-        boardW: 1.75,
-        boardH: 0.56,
+        boardW: 1.78,
+        boardH: 0.58,
       },
     ];
 
@@ -4190,80 +4257,212 @@ export default function ThreeMansionEngine() {
       );
       thresh.position.set(0, 0.0015, 0);
 
-      // 6. ELEGANT HANGING CHAMBER ENTRANCE NAMEPLATE SIGN WITH SUSPENSION CHAINS
-      const signPivot = new THREE.Group();
-      // Position pivot at the lintel soffit, offset slightly toward the hallway for prominent corridor sightlines
-      const signHallOffset = -p.dir * 0.35;
-      signPivot.position.set(signHallOffset, doorOpenHeight - 0.02, 0);
+      // 6. LUXURY FIVE-STAR HERITAGE HANGING NAMEPLATE SYSTEM
+      // Suspended centered above each room's entrance archway, facing oncoming hallway guests
+      const bracketGroup = new THREE.Group();
+      const bracketX = -p.dir * 0.42; // Sits at the entrance threshold where the arch meets the hallway
+      const mountY = 5.25; // Flush under the archway lintel soffit
+      bracketGroup.position.set(bracketX, mountY, 0);
 
-      // Angled at 60° toward oncoming hallway guests (+Z direction)
-      // Left chamber (dir = -1) turns +60°; Right chamber (dir = +1) turns -60°
-      // This guarantees the nameplate is 85%+ visible BOTH down the long corridor AND when turning into the room!
-      const initialRotY = p.dir === -1 ? 1.05 : -1.05;
+      const boardW = p.boardW * 1.15; // 1.85m to 2.05m wide
+      const boardH = p.boardH * 1.12; // 0.65m high
+      const boardD = 0.055;
+      const rodLength = boardW * 0.88;
+      const chainSpacing = boardW * 0.55;
+
+      // Overhead Fluted Brass Mounting Collars (flush to lintel soffit)
+      [-chainSpacing / 2, chainSpacing / 2].forEach((sx) => {
+        const mountFlange = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.065, 0.065, 0.03, 16),
+          antiqueGoldMat
+        );
+        mountFlange.position.set(sx, 0.08, 0);
+        bracketGroup.add(mountFlange);
+
+        // Vertical drop stanchions connecting lintel soffit to hanging rod
+        const stanchion = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.014, 0.014, 0.40, 14),
+          antiqueGoldMat
+        );
+        stanchion.position.set(sx, -0.12, 0);
+        bracketGroup.add(stanchion);
+
+        // Scrolled Volute Filigree Support Bracket
+        const volute = new THREE.Mesh(
+          new THREE.TorusGeometry(0.09, 0.010, 8, 20, Math.PI * 1.05),
+          antiqueGoldMat
+        );
+        volute.position.set(sx, -0.22, 0);
+        volute.rotation.z = Math.PI / 2;
+        bracketGroup.add(volute);
+      });
+
+      // Horizontal Turned Antique Brass Hanging Rod (at Y = mountY - 0.32 = 4.93m)
+      const bracketArm = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.018, 0.018, rodLength, 16),
+        antiqueGoldMat
+      );
+      bracketArm.rotation.z = Math.PI / 2;
+      bracketArm.position.set(0, -0.32, 0);
+      bracketGroup.add(bracketArm);
+
+      // Turned Acorn Finials at both ends of the hanging rod
+      [-rodLength / 2 - 0.02, rodLength / 2 + 0.02].forEach((fx) => {
+        const finialCone = new THREE.Mesh(
+          new THREE.ConeGeometry(0.026, 0.06, 12),
+          antiqueGoldMat
+        );
+        finialCone.position.set(fx, -0.32, 0);
+        finialCone.rotation.z = fx > 0 ? -Math.PI / 2 : Math.PI / 2;
+        bracketGroup.add(finialCone);
+      });
+
+      // Miniature Gallery Picture-Lamp Fixture on top of the bracket rod
+      const lampHood = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.024, 0.024, 0.48, 16),
+        antiqueGoldMat
+      );
+      lampHood.rotation.z = Math.PI / 2;
+      lampHood.position.set(0, -0.25, 0.03);
+      bracketGroup.add(lampHood);
+
+      // Glowing warm lamp bulb strip
+      const lampGlow = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.010, 0.010, 0.44, 12),
+        new THREE.MeshBasicMaterial({ color: 0xfff3db })
+      );
+      lampGlow.rotation.z = Math.PI / 2;
+      lampGlow.position.set(0, -0.265, 0.03);
+      bracketGroup.add(lampGlow);
+
+      // Dedicated Warm Accent Point Light washing the plaque with luxury museum illumination
+      const signAccentLight = new THREE.PointLight(0xffe2b0, 2.6, 4.5, 2);
+      signAccentLight.position.set(0, -0.28, 0.12);
+      bracketGroup.add(signAccentLight);
+
+      archGroup.add(bracketGroup);
+
+      // B. Suspended Pendulum Sign Group (swings gently from bracket eyelets)
+      // Pivot point is at the hanging rod level (Y = mountY - 0.32 = 4.93m)
+      const signPivot = new THREE.Group();
+      signPivot.position.set(bracketX, mountY - 0.32, 0);
+
+      // Subtle angle toward oncoming hallway guests (+Z direction)
+      // Left chamber (+0.28 rad): turns face slightly toward hallway center (+X)
+      // Right chamber (-0.28 rad): turns face slightly toward hallway center (-X)
+      const initialRotY = p.dir === -1 ? 0.28 : -0.28;
       signPivot.rotation.y = initialRotY;
 
-      const chainDrop = 0.65;
-      const chainSpacing = 1.05;
-      const boardW = p.boardW * 1.15;
-      const boardH = p.boardH * 1.12;
-      const boardD = 0.045;
+      const chainDrop = 0.45; // Clear 0.45m of open air between bracket and plaque!
 
-      // Ceiling rosettes & hanging brass chains
-      [-chainSpacing / 2, chainSpacing / 2].forEach((cz) => {
-        // Ceiling mounting rosette
-        const ceilingMount = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.038, 0.038, 0.024, 16),
+      // Interlocking 3D Oval Brass Chain Links in open air
+      [-chainSpacing / 2, chainSpacing / 2].forEach((cx) => {
+        // Top bracket suspension ring
+        const topRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.022, 0.005, 8, 16),
           antiqueGoldMat
         );
-        ceilingMount.position.set(0, 0.012, cz);
-        signPivot.add(ceilingMount);
+        topRing.position.set(cx, 0, 0);
+        signPivot.add(topRing);
 
-        // Thin brass hanging chain
-        const chain = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.006, 0.006, chainDrop, 8),
-          antiqueGoldMat
-        );
-        chain.position.set(0, -chainDrop / 2, cz);
-        signPivot.add(chain);
-
-        // Decorative chain link beads
-        for (let b = 1; b <= 4; b++) {
-          const bead = new THREE.Mesh(
-            new THREE.TorusGeometry(0.013, 0.004, 8, 12),
+        // 6 interlocking chain links hanging in open air
+        const linkCount = 6;
+        for (let l = 1; l <= linkCount; l++) {
+          const linkY = -(chainDrop * l) / (linkCount + 1);
+          const link = new THREE.Mesh(
+            new THREE.TorusGeometry(0.018, 0.004, 8, 14),
             antiqueGoldMat
           );
-          bead.position.set(0, -(chainDrop * b) / 5, cz);
-          bead.rotation.x = Math.PI / 2;
-          signPivot.add(bead);
+          link.position.set(cx, linkY, 0);
+          link.rotation.y = l % 2 === 0 ? Math.PI / 2 : 0;
+          signPivot.add(link);
         }
 
-        // Hanging eyelet ring connecting chain to plaque frame
+        // Frame eyelet ring
         const frameRing = new THREE.Mesh(
-          new THREE.TorusGeometry(0.020, 0.005, 8, 16),
+          new THREE.TorusGeometry(0.022, 0.005, 8, 16),
           antiqueGoldMat
         );
-        frameRing.position.set(0, -chainDrop, cz);
+        frameRing.position.set(cx, -chainDrop, 0);
         signPivot.add(frameRing);
       });
 
-      // The plaque board body
+      // The plaque board center
       const plaqueCenterY = -chainDrop - boardH / 2 - 0.02;
 
-      // Outer gold molded frame
+      // 1. Top Decorative Arched Pediment Crest
+      const topCrest = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.24, 0.24, boardD + 0.015, 24, 1, false, 0, Math.PI),
+        antiqueGoldMat
+      );
+      topCrest.rotation.x = Math.PI / 2;
+      topCrest.position.set(0, plaqueCenterY + boardH / 2, 0);
+      signPivot.add(topCrest);
+
+      // Finial atop crest
+      const crestFinialSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.035, 16, 12),
+        antiqueGoldMat
+      );
+      crestFinialSphere.position.set(0, plaqueCenterY + boardH / 2 + 0.26, 0);
+      signPivot.add(crestFinialSphere);
+
+      const crestFinialCone = new THREE.Mesh(
+        new THREE.ConeGeometry(0.025, 0.06, 12),
+        antiqueGoldMat
+      );
+      crestFinialCone.position.set(0, plaqueCenterY + boardH / 2 + 0.31, 0);
+      signPivot.add(crestFinialCone);
+
+      // 2. Bottom Decorative Pendant Drop Finial
+      const bottomFinial = new THREE.Mesh(
+        new THREE.ConeGeometry(0.038, 0.09, 12),
+        antiqueGoldMat
+      );
+      bottomFinial.rotation.x = Math.PI;
+      bottomFinial.position.set(0, plaqueCenterY - boardH / 2 - 0.045, 0);
+      signPivot.add(bottomFinial);
+
+      const bottomSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.022, 12, 12),
+        antiqueGoldMat
+      );
+      bottomSphere.position.set(0, plaqueCenterY - boardH / 2 - 0.09, 0);
+      signPivot.add(bottomSphere);
+
+      // 3. Dimensional Molded Outer Frame (Antique Gold)
       const frameMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(boardD + 0.012, boardH + 0.06, boardW + 0.06),
+        new THREE.BoxGeometry(boardW + 0.06, boardH + 0.06, boardD + 0.015),
         antiqueGoldMat
       );
       frameMesh.position.set(0, plaqueCenterY, 0);
       signPivot.add(frameMesh);
 
-      // Create textures for Front & Back faces with directional arrows
+      // 4. Raised 3D Corner Rosette Bosses
+      [
+        [-boardW / 2 + 0.04, -boardH / 2 + 0.04],
+        [boardW / 2 - 0.04, -boardH / 2 + 0.04],
+        [-boardW / 2 + 0.04, boardH / 2 - 0.04],
+        [boardW / 2 - 0.04, boardH / 2 - 0.04],
+      ].forEach(([cBossX, cBossY]) => {
+        const boss = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.022, 0.022, boardD + 0.025, 12),
+          antiqueGoldMat
+        );
+        boss.rotation.x = Math.PI / 2;
+        boss.position.set(cBossX, plaqueCenterY + cBossY, 0);
+        signPivot.add(boss);
+      });
+
+      // 5. Recessed Inner Display Panel with Compass Arrow pointing INTO room
+      // Left chamber (p.dir === -1): arrowDir = "left" (points to -X, straight INTO left room)
+      // Right chamber (p.dir === 1): arrowDir = "right" (points to +X, straight INTO right room)
       const arrowDir = p.dir === -1 ? "left" : "right";
-      const frontTex = createChamberSignTexture(p.roman, p.name, p.theme, arrowDir, false);
-      const backTex = createChamberSignTexture(p.roman, p.name, p.theme, arrowDir, true);
+      const frontTex = createChamberSignTexture(p.roman, p.name, p.subtitle, p.theme, arrowDir);
+      const backTex = createChamberSignTexture(p.roman, p.name, p.subtitle, p.theme, "crest");
 
       const boardSideMat = new THREE.MeshStandardMaterial({
-        color: p.theme === "versace" ? 0x141414 : 0x241a12,
+        color: p.theme === "versace" ? 0x121212 : 0x221810,
         roughness: 0.35,
         metalness: 0.30,
       });
@@ -4271,28 +4470,31 @@ export default function ThreeMansionEngine() {
         map: frontTex,
         emissive: 0xffedd2,
         emissiveMap: frontTex,
-        emissiveIntensity: 0.40,
-        roughness: 0.28,
-        metalness: 0.30,
+        emissiveIntensity: 0.55,
+        roughness: 0.25,
+        metalness: 0.32,
       });
       const backMat = new THREE.MeshStandardMaterial({
         map: backTex,
         emissive: 0xffedd2,
         emissiveMap: backTex,
-        emissiveIntensity: 0.40,
-        roughness: 0.28,
-        metalness: 0.30,
+        emissiveIntensity: 0.55,
+        roughness: 0.25,
+        metalness: 0.32,
       });
 
-      // Three.js BoxGeometry material indices: [0: +X, 1: -X, 2: +Y, 3: -Y, 4: +Z, 5: -Z]
-      // For p.dir === -1 (Left wall), +X faces the hallway.
-      // For p.dir === 1 (Right wall), -X faces the hallway.
-      const boxMaterials = p.dir === -1
-        ? [frontMat, backMat, boardSideMat, boardSideMat, boardSideMat, boardSideMat]
-        : [backMat, frontMat, boardSideMat, boardSideMat, boardSideMat, boardSideMat];
+      // BoxGeometry material indices: [0: +X, 1: -X, 2: +Y, 3: -Y, 4: +Z (Front), 5: -Z (Back)]
+      const boxMaterials = [
+        boardSideMat,
+        boardSideMat,
+        boardSideMat,
+        boardSideMat,
+        frontMat,
+        backMat,
+      ];
 
       const plaqueMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(boardD + 0.014, boardH, boardW),
+        new THREE.BoxGeometry(boardW, boardH, boardD + 0.018),
         boxMaterials
       );
       plaqueMesh.position.set(0, plaqueCenterY, 0);
@@ -4307,8 +4509,8 @@ export default function ThreeMansionEngine() {
         dir: p.dir,
         initialRotY,
         swayPhase: pIdx * 1.05,
-        swaySpeed: 0.75 + (pIdx % 3) * 0.08,
-        swayAmp: 0.038, // ~2.2 degrees natural gentle swing
+        swaySpeed: 0.72 + (pIdx % 3) * 0.08,
+        swayAmp: 0.042, // ~2.4 degrees natural gentle swing
         impulse: 0,
       });
 
@@ -7949,10 +8151,12 @@ export default function ThreeMansionEngine() {
           const breezeSway = s.impulse * Math.sin(swayT * 2.2);
           const totalSway = naturalSway + breezeSway;
 
-          // Swing around local Z axis (pendulum sway)
-          s.pivotGroup.rotation.z = totalSway;
-          // Very slight tilt around local X axis for subtle 3D realism
-          s.pivotGroup.rotation.x = Math.cos(swayT * 0.65) * (s.swayAmp * 0.20);
+          // Pendulum sway around local X axis (swings forward and backward in open air)
+          s.pivotGroup.rotation.x = totalSway;
+          // Maintain subtle angle toward oncoming guests with gentle air flutter
+          s.pivotGroup.rotation.y = s.initialRotY + Math.sin(swayT * 0.6) * 0.012;
+          // Very slight tilt around local Z axis for natural suspended physics
+          s.pivotGroup.rotation.z = Math.cos(swayT * 0.45) * (s.swayAmp * 0.15);
         }
 
         // Check Chamber HUD visibility
