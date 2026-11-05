@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import gsap from "gsap";
-import { Volume2, VolumeX, ChevronRight, ChevronLeft, X, Compass, Info, Layers, MapPin, Maximize2, DoorClosed, Sparkles } from "lucide-react";
+import { Volume2, VolumeX, ChevronRight, ChevronLeft, X, Compass, Info, Layers, MapPin, Maximize2, DoorClosed, Sparkles, Phone, ArrowRight, ShieldCheck, Award, ArrowUpRight, CheckCircle2, MessageSquare } from "lucide-react";
 import * as BufferGeometryUtils from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { EXHIBITION_CATALOG, type ExhibitionArtwork } from "./exhibitionData";
 
@@ -177,6 +177,14 @@ export default function ThreeMansionEngine() {
   const [cardTilt, setCardTilt] = useState({ rx: 0, ry: 0 });
   const isFounderOpenRef = useRef(false);
   const founderCTAButtonRef = useRef<HTMLDivElement | null>(null);
+  const founderWalkInRef = useRef({
+    blend: 0,
+    active: false,
+    startPos: new THREE.Vector3(),
+    startLook: new THREE.Vector3(),
+    insidePos: new THREE.Vector3(0, 2.32, -172.5),
+    insideLook: new THREE.Vector3(0, 2.38, -188.0),
+  });
   const founderDoorRef = useRef<{
     leftPivot: THREE.Group | null;
     rightPivot: THREE.Group | null;
@@ -3288,13 +3296,26 @@ export default function ThreeMansionEngine() {
     doorAnimationRef.current.doorUplight = entranceDoor.doorUplight;
     doorAnimationRef.current.porticoFill = entranceDoor.porticoFill;
 
-    // Corridor End Wall at Z = hallZEnd with Recessed Architectural Niche
-    const endWall = new THREE.Mesh(
-      new THREE.PlaneGeometry(hallWidth, hallHeight),
+    // Corridor Terminus Return Walls framing the Archway Portal (Aperture: 4.7m wide x 6.0m high)
+    const endWallW = (hallWidth - 4.7) / 2; // 2.65m on left, 2.65m on right
+    const endWallLeft = new THREE.Mesh(
+      new THREE.PlaneGeometry(endWallW, hallHeight),
       corridorWallMat
     );
-    endWall.position.set(0, hallHeight / 2, hallZEnd);
-    hallwayGroup.add(endWall);
+    endWallLeft.position.set(-hallWidth / 2 + endWallW / 2, hallHeight / 2, hallZEnd);
+
+    const endWallRight = new THREE.Mesh(
+      new THREE.PlaneGeometry(endWallW, hallHeight),
+      corridorWallMat
+    );
+    endWallRight.position.set(hallWidth / 2 - endWallW / 2, hallHeight / 2, hallZEnd);
+
+    const endWallTop = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.7, hallHeight - 6.0),
+      corridorWallMat
+    );
+    endWallTop.position.set(0, 6.0 + (hallHeight - 6.0) / 2, hallZEnd);
+    hallwayGroup.add(endWallLeft, endWallRight, endWallTop);
 
     // --- FAR-END GRAND ARCHITECTURAL FOCAL POINT (TERMINUS OF THE MANSION) ---
     const focalGroup = new THREE.Group();
@@ -3371,11 +3392,141 @@ export default function ThreeMansionEngine() {
       roughness: 0.25,
       metalness: 0.05,
     });
-    const backlitWindow = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.7, 6.0),
-      backlitWindowMat
+
+    // Flanking Monumental Arch & Atelier Sconces using torchereGlowMat (for lighting reveal compatibility)
+    const torchereGlowMat = new THREE.MeshStandardMaterial({
+      color: 0xffecc4,
+      emissive: 0xffcb6e,
+      emissiveIntensity: sceneStateRef.current.introComplete ? 2.2 : 0.0,
+      roughness: 0.15,
+      metalness: 0.05,
+    });
+
+    // --- FOUNDER'S PRIVATE ATELIER SANCTUARY CHAMBER (EXPANSIVE INTERIOR BEYOND DOUBLE DOORS) ---
+    const atelierGroup = new THREE.Group();
+    const atelierZStart = hallZEnd + 1.5; // -168.5
+    const atelierZEnd = -188.0;
+    const atelierDepth = Math.abs(atelierZEnd - atelierZStart); // 19.5m
+    const atelierZCenter = (atelierZStart + atelierZEnd) / 2; // -178.25
+    const atelierW = 6.8;
+
+    // 1. Polished Nero Marquina Marble / Parquet Floor with warm amber reflectivity
+    const atelierFloorMat = new THREE.MeshStandardMaterial({
+      color: 0x110f0d,
+      roughness: 0.18,
+      metalness: 0.22,
+    });
+    const atelierFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(atelierW, atelierDepth),
+      atelierFloorMat
     );
-    backlitWindow.position.set(0, 3.0, 0.02);
+    atelierFloor.rotation.x = -Math.PI / 2;
+    atelierFloor.position.set(0, 0.008, atelierZCenter);
+    atelierGroup.add(atelierFloor);
+
+    // 2. Coffered Architectural Ceiling
+    const atelierCeilingMat = new THREE.MeshStandardMaterial({
+      color: 0x1c1714,
+      roughness: 0.45,
+      metalness: 0.10,
+    });
+    const atelierCeiling = new THREE.Mesh(
+      new THREE.PlaneGeometry(atelierW, atelierDepth),
+      atelierCeilingMat
+    );
+    atelierCeiling.rotation.x = Math.PI / 2;
+    atelierCeiling.position.set(0, 6.2, atelierZCenter);
+    atelierGroup.add(atelierCeiling);
+
+    // Ceiling gold coffered spine beam
+    const atelierSpineBeam = new THREE.Mesh(
+      new THREE.BoxGeometry(0.35, 0.16, atelierDepth),
+      antiqueGoldMat
+    );
+    atelierSpineBeam.position.set(0, 6.12, atelierZCenter);
+    atelierGroup.add(atelierSpineBeam);
+
+    // 3. Fluted Dark Walnut Millwork Side Walls (Left & Right)
+    const atelierWallMat = new THREE.MeshStandardMaterial({
+      color: 0x181411,
+      roughness: 0.36,
+      metalness: 0.08,
+    });
+    const leftAtelierWall = new THREE.Mesh(
+      new THREE.BoxGeometry(0.18, 6.2, atelierDepth),
+      atelierWallMat
+    );
+    leftAtelierWall.position.set(-atelierW / 2, 3.1, atelierZCenter);
+
+    const rightAtelierWall = new THREE.Mesh(
+      new THREE.BoxGeometry(0.18, 6.2, atelierDepth),
+      atelierWallMat
+    );
+    rightAtelierWall.position.set(atelierW / 2, 3.1, atelierZCenter);
+    atelierGroup.add(leftAtelierWall, rightAtelierWall);
+
+    // Vertical Gilded Wall Inlays and Sconces
+    for (let wz = atelierZStart - 3.2; wz >= atelierZEnd + 3.0; wz -= 3.6) {
+      [-atelierW / 2 + 0.10, atelierW / 2 - 0.10].forEach((wx) => {
+        const wallTrim = new THREE.Mesh(
+          new THREE.BoxGeometry(0.04, 6.0, 0.06),
+          antiqueGoldMat
+        );
+        wallTrim.position.set(wx, 3.0, wz);
+        atelierGroup.add(wallTrim);
+
+        const sconceGlow = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.08, 0.08, 0.45, 16),
+          torchereGlowMat
+        );
+        sconceGlow.position.set(wx > 0 ? wx - 0.06 : wx + 0.06, 3.2, wz);
+        atelierGroup.add(sconceGlow);
+      });
+    }
+
+    // 4. Grand Back Feature Wall: Glowing Honey Onyx Screen at z = atelierZEnd
+    const onyxScreenGeo = new THREE.PlaneGeometry(5.8, 5.8);
+    const backlitWindow = new THREE.Mesh(onyxScreenGeo, backlitWindowMat);
+    backlitWindow.position.set(0, 3.0, atelierZEnd + 0.05);
+    atelierGroup.add(backlitWindow);
+
+    // Backlit Onyx Frame in Antique Gold
+    const onyxFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(6.0, 6.0, 0.12),
+      antiqueGoldMat
+    );
+    onyxFrame.position.set(0, 3.0, atelierZEnd);
+    atelierGroup.add(onyxFrame);
+
+    // 5. Minimalist Nero Marquina Sculptural Pedestal & Bronze Architectural Artifact
+    const pedestalMat = new THREE.MeshStandardMaterial({
+      color: 0x12100f,
+      roughness: 0.18,
+      metalness: 0.35,
+    });
+    const pedestal = new THREE.Mesh(
+      new THREE.BoxGeometry(1.6, 0.85, 0.9),
+      pedestalMat
+    );
+    pedestal.position.set(0, 0.425, atelierZEnd + 4.5);
+    
+    // Golden Geometric Sculpture on Pedestal
+    const artifactGeo = new THREE.TorusGeometry(0.35, 0.08, 16, 32);
+    const artifact = new THREE.Mesh(artifactGeo, antiqueGoldMat);
+    artifact.rotation.y = Math.PI / 4;
+    artifact.position.set(0, 1.15, atelierZEnd + 4.5);
+    atelierGroup.add(pedestal, artifact);
+
+    // 6. Atelier Interior Overhead Amber Chandelier Spot
+    const atelierCeilingSpot = new THREE.SpotLight(0xffe6be, 3.6, 32, Math.PI / 3.0, 0.5, 1.2);
+    atelierCeilingSpot.position.set(0, 5.8, atelierZCenter);
+    const atelierSpotTarget = new THREE.Object3D();
+    atelierSpotTarget.position.set(0, 1.0, atelierZEnd + 3.0);
+    atelierGroup.add(atelierSpotTarget);
+    atelierCeilingSpot.target = atelierSpotTarget;
+    atelierGroup.add(atelierCeilingSpot);
+
+    hallwayGroup.add(atelierGroup);
 
     // Array of interactive meshes (chamber wall murals + founder door) for raycasting click
     const inspectableMuralMeshes: THREE.Mesh[] = [];
@@ -3613,14 +3764,6 @@ export default function ThreeMansionEngine() {
     lintelPlaque.position.set(0, 6.38, 0.35);
     founderDoorGroup.add(lintelPlaque);
 
-    // Flanking Monumental Arch Sconces using torchereGlowMat (for lighting reveal compatibility)
-    const torchereGlowMat = new THREE.MeshStandardMaterial({
-      color: 0xffecc4,
-      emissive: 0xffcb6e,
-      emissiveIntensity: sceneStateRef.current.introComplete ? 2.2 : 0.0,
-      roughness: 0.15,
-      metalness: 0.05,
-    });
 
     [-2.8, 2.8].forEach((sx) => {
       const sconceArm = new THREE.Mesh(
@@ -3699,7 +3842,6 @@ export default function ThreeMansionEngine() {
       leftBase,
       rightBase,
       keystone,
-      backlitWindow,
       founderDoorGroup
     );
     hallwayGroup.add(focalGroup);
@@ -8094,74 +8236,100 @@ export default function ThreeMansionEngine() {
       playDoorOpeningGroan();
       const refs = founderDoorRef.current;
       if (refs.leftPivot && refs.rightPivot) {
+        // Swing doors open inward into the atelier sanctuary against the side walls
         gsap.to(refs.leftPivot.rotation, {
-          y: -Math.PI / 1.85,
-          duration: 1.8,
+          y: Math.PI / 1.75,
+          duration: 2.2,
           ease: "power2.inOut",
         });
         gsap.to(refs.rightPivot.rotation, {
-          y: Math.PI / 1.85,
-          duration: 1.8,
+          y: -Math.PI / 1.75,
+          duration: 2.2,
           ease: "power2.inOut",
         });
       }
       if (refs.floorSpillMat) {
         gsap.to(refs.floorSpillMat, {
-          opacity: 0.85,
-          duration: 1.6,
+          opacity: 0.95,
+          duration: 2.0,
           ease: "power2.out",
         });
       }
       if (refs.focalLightSpill) {
         gsap.to(refs.focalLightSpill, {
-          intensity: 4.8,
-          duration: 1.6,
+          intensity: 5.2,
+          duration: 2.0,
           ease: "power2.out",
         });
       }
-      if (sceneStateRef.current.currentProgress > 0.95) {
-        gsap.to(sceneStateRef.current, {
-          currentProgress: 1.0,
-          targetProgress: 1.0,
-          duration: 1.5,
-          ease: "power2.out",
-        });
-      }
+
+      // Smoothly advance progress to 1.0
+      gsap.to(sceneStateRef.current, {
+        currentProgress: 1.0,
+        targetProgress: 1.0,
+        duration: 1.2,
+        ease: "power2.out",
+      });
+
+      // Camera physically walks through the open double doors into the Atelier Sanctuary
+      founderWalkInRef.current.active = true;
+      gsap.killTweensOf(founderWalkInRef.current);
+      gsap.to(founderWalkInRef.current, {
+        blend: 1,
+        duration: 2.4,
+        ease: "power2.inOut",
+      });
+
+      // Once the camera glides into the room, smoothly unveil the full-page monograph
       setTimeout(() => {
         setShowFounderModal(true);
-      }, 750);
+      }, 1500);
     };
 
     const closeFounderAtelier = () => {
       setShowFounderModal(false);
+      playDoorOpeningGroan();
+
+      // Camera smoothly glides backwards out of the Atelier back into the hallway corridor
+      gsap.killTweensOf(founderWalkInRef.current);
+      gsap.to(founderWalkInRef.current, {
+        blend: 0,
+        duration: 2.0,
+        ease: "power2.inOut",
+        onComplete: () => {
+          founderWalkInRef.current.active = false;
+          isFounderOpenRef.current = false;
+        },
+      });
+
       const refs = founderDoorRef.current;
       if (refs.leftPivot && refs.rightPivot) {
+        // Doors swing shut smoothly
         gsap.to(refs.leftPivot.rotation, {
           y: 0,
-          duration: 1.5,
+          duration: 1.8,
           ease: "power2.inOut",
         });
         gsap.to(refs.rightPivot.rotation, {
           y: 0,
-          duration: 1.5,
+          duration: 1.8,
           ease: "power2.inOut",
         });
       }
       if (refs.floorSpillMat) {
         gsap.to(refs.floorSpillMat, {
-          opacity: 0.25,
-          duration: 1.2,
+          opacity: 0.35,
+          duration: 1.5,
           ease: "power2.out",
         });
       }
       if (refs.focalLightSpill) {
         gsap.to(refs.focalLightSpill, {
-          intensity: 1.6,
-          duration: 1.2,
+          intensity: 2.2,
+          duration: 1.5,
           ease: "power2.out",
         });
       }
-      isFounderOpenRef.current = false;
     };
 
     triggerOpenFounderRef.current = openFounderAtelier;
@@ -8611,9 +8779,11 @@ export default function ThreeMansionEngine() {
     };
     window.addEventListener("resize", handleResize);
 
-    // Reusable scratch vectors for seamless inspect mode camera blending
+    // Reusable scratch vectors for seamless inspect mode & walk-in camera blending
     const _inspectBlendPos = new THREE.Vector3();
     const _inspectBlendLook = new THREE.Vector3();
+    const _walkInBlendPos = new THREE.Vector3();
+    const _walkInBlendLook = new THREE.Vector3();
 
     // --- 12. ANIMATION RAF LOOP (BUTTER-SMOOTH HARDWARE WEBGL) ---
     let reqId: number;
@@ -8740,13 +8910,14 @@ export default function ThreeMansionEngine() {
         }
 
         if (founderCTAButtonRef.current) {
-          const showBtn = p >= 0.96 && !isFounderOpenRef.current;
+          const showBtn = p >= 0.96 && !isFounderOpenRef.current && founderWalkInRef.current.blend === 0;
           founderCTAButtonRef.current.style.opacity = showBtn ? "1" : "0";
           founderCTAButtonRef.current.style.pointerEvents = showBtn ? "auto" : "none";
         }
 
         const { pos: targetPos, look: targetLook } = getCameraTrajectory(p);
         const inspect = inspectStateRef.current;
+        const walkIn = founderWalkInRef.current;
 
         if (inspect.blend > 0) {
           _inspectBlendPos.lerpVectors(targetPos, inspect.targetPos, inspect.blend);
@@ -8758,6 +8929,16 @@ export default function ThreeMansionEngine() {
             _inspectBlendPos.z
           );
           camera.lookAt(_inspectBlendLook.x, _inspectBlendLook.y, _inspectBlendLook.z);
+        } else if (walkIn.blend > 0) {
+          _walkInBlendPos.lerpVectors(targetPos, walkIn.insidePos, walkIn.blend);
+          _walkInBlendLook.lerpVectors(targetLook, walkIn.insideLook, walkIn.blend);
+          const tiltScale = 1.0 - walkIn.blend * 0.85;
+          camera.position.set(
+            _walkInBlendPos.x + state.tilt.x * tiltScale,
+            _walkInBlendPos.y + state.tilt.y * tiltScale,
+            _walkInBlendPos.z
+          );
+          camera.lookAt(_walkInBlendLook.x, _walkInBlendLook.y, _walkInBlendLook.z);
         } else {
           camera.position.set(
             targetPos.x + state.tilt.x,
@@ -9617,242 +9798,456 @@ export default function ThreeMansionEngine() {
         </button>
       </div>
 
-      {/* 8.5 FOUNDER'S ATELIER & ARCHITECTURAL MONOGRAPH MODAL */}
+      {/* 8.5 FULL-PAGE HAUTE FOUNDER'S ATELIER & ARCHITECTURAL MONOGRAPH */}
       {showFounderModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 md:p-8 bg-black/85 backdrop-blur-xl animate-fadeIn overflow-y-auto">
-          {/* Subtle Ambient Golden Embers / Glow in background */}
+        <div className="fixed inset-0 z-50 w-full h-full overflow-y-auto overflow-x-hidden bg-[#070605]/96 backdrop-blur-2xl text-[#f4efe8] animate-fadeIn select-text scroll-smooth">
+          {/* Subtle Ambient Golden Embers / Architectural Lighting in background */}
           <div
-            className="absolute inset-0 pointer-events-none opacity-40"
+            className="fixed inset-0 pointer-events-none opacity-30 z-0"
             style={{
               background:
-                "radial-gradient(ellipse at 50% 40%, rgba(212,175,55,0.22) 0%, rgba(184,151,90,0.08) 45%, rgba(10,8,6,0.95) 80%)",
+                "radial-gradient(ellipse at 50% 12%, rgba(212,175,55,0.22) 0%, rgba(184,151,90,0.06) 45%, rgba(7,6,5,0.98) 80%)",
             }}
           />
 
+          {/* Fine Architectural Grid Pattern Watermark */}
           <div
-            className="relative w-full max-w-6xl max-h-[92vh] bg-[#161311] border border-[#d4af37]/40 rounded-2xl shadow-[0_0_60px_rgba(212,175,55,0.25),0_30px_90px_rgba(0,0,0,0.9)] overflow-y-auto no-scrollbar flex flex-col my-auto text-[#f5efe6]"
-            onMouseMove={handleCardMouseMove}
-            onMouseLeave={handleCardMouseLeave}
-          >
-            {/* Top Bar with Monogram, Tag, & Close button */}
-            <div className="sticky top-0 z-20 flex items-center justify-between px-5 sm:px-8 py-4 sm:py-5 border-b border-[#d4af37]/25 bg-[#161311]/90 backdrop-blur-md">
-              <div className="flex items-center space-x-3">
-                <span className="w-2 h-2 rounded-full bg-[#d4af37] animate-pulse" />
-                <span className="text-[10px] sm:text-xs font-mono tracking-[0.3em] uppercase text-[#d4af37] font-semibold">
-                  Founder's Atelier • Haute Interior Architecture
+            className="fixed inset-0 pointer-events-none opacity-[0.035] z-0"
+            style={{
+              backgroundImage:
+                "linear-gradient(to right, #d4af37 1px, transparent 1px), linear-gradient(to bottom, #d4af37 1px, transparent 1px)",
+              backgroundSize: "60px 60px",
+            }}
+          />
+
+          {/* Sticky Haute Top Bar */}
+          <header className="sticky top-0 z-40 w-full px-6 sm:px-12 py-4 sm:py-5 border-b border-[#d4af37]/30 bg-[#070605] backdrop-blur-2xl flex items-center justify-between shadow-[0_4px_30px_rgba(0,0,0,0.85)]">
+            <div className="flex items-center space-x-3.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#d4af37] animate-pulse" />
+              <div>
+                <span className="font-serif text-sm sm:text-base tracking-[0.2em] uppercase text-[#f5d59a] font-bold block">
+                  Atelier Gopal Lahoti
+                </span>
+                <span className="text-[9px] sm:text-[10px] font-mono tracking-[0.25em] uppercase text-[#d4af37]/80 block">
+                  Principal Interior Architect • House of Interiors
                 </span>
               </div>
-              <button
-                onClick={() => triggerCloseFounderRef.current()}
-                className="p-2 sm:p-2.5 rounded-full border border-white/20 hover:border-[#d4af37] text-white hover:text-[#d4af37] transition-all cursor-pointer bg-white/5 hover:bg-white/10"
-                title="Return to Mansion Tour"
-              >
-                <X size={18} />
-              </button>
             </div>
 
-            {/* Main Content Grid: Left (Portrait & Plaque) | Right (Monograph & Expertise) */}
-            <div className="p-5 sm:p-8 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-              
-              {/* Left Column (5 Cols): The Client's Portrait with 3D Parallax Tilt */}
+            <div className="flex items-center space-x-3 sm:space-x-4">
+              <button
+                onClick={() => triggerCloseFounderRef.current()}
+                className="px-4 sm:px-6 py-2.5 rounded-full border border-[#d4af37]/50 hover:border-[#f5d59a] bg-white/5 hover:bg-[#d4af37]/15 text-[#f5d59a] font-serif text-[11px] sm:text-xs uppercase tracking-[0.2em] flex items-center space-x-2 transition-all shadow-[0_0_20px_rgba(212,175,55,0.2)] hover:shadow-[0_0_30px_rgba(245,213,154,0.45)] cursor-pointer"
+                title="Return to 3D Mansion Tour"
+              >
+                <ChevronLeft size={16} />
+                <span className="hidden sm:inline">Return to Mansion Tour</span>
+                <span className="sm:hidden">Back</span>
+              </button>
+            </div>
+          </header>
+
+          <main className="relative z-10 w-full">
+            {/* HERO EDITORIAL SECTION: PORTRAIT & PHILOSOPHY */}
+            <section
+              className="w-full max-w-7xl mx-auto px-6 sm:px-12 pt-10 sm:pt-16 pb-16 sm:pb-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center"
+              onMouseMove={handleCardMouseMove}
+              onMouseLeave={handleCardMouseLeave}
+            >
+              {/* Left Column (5 Cols): Client's Portrait in Gilded Museum Frame with 3D Mouse Parallax */}
               <div className="lg:col-span-5 flex flex-col items-center">
                 <div
-                  className="relative group cursor-pointer transition-transform duration-200 ease-out select-none"
+                  className="relative group cursor-pointer transition-transform duration-200 ease-out select-none w-full max-w-[380px]"
                   style={{
-                    transform: `perspective(1000px) rotateX(${cardTilt.rx}deg) rotateY(${cardTilt.ry}deg)`,
+                    transform: `perspective(1200px) rotateX(${cardTilt.rx}deg) rotateY(${cardTilt.ry}deg)`,
                     transformStyle: "preserve-3d",
                   }}
                 >
-                  {/* Museum-Grade Ornate Gilded Gold & Brass Frame */}
-                  <div className="relative p-3 sm:p-4 rounded-2xl bg-gradient-to-br from-[#f5d59a] via-[#b8975a] to-[#755928] shadow-[0_25px_60px_rgba(0,0,0,0.9),0_0_40px_rgba(212,175,55,0.3)]">
-                    
-                    {/* Filigree Corner Accents */}
-                    <div className="absolute top-1 left-1 w-4 h-4 border-t-2 border-l-2 border-[#fff2d4] pointer-events-none" />
-                    <div className="absolute top-1 right-1 w-4 h-4 border-t-2 border-r-2 border-[#fff2d4] pointer-events-none" />
-                    <div className="absolute bottom-1 left-1 w-4 h-4 border-b-2 border-l-2 border-[#fff2d4] pointer-events-none" />
-                    <div className="absolute bottom-1 right-1 w-4 h-4 border-b-2 border-r-2 border-[#fff2d4] pointer-events-none" />
+                  {/* Museum-Grade Ornate Multi-Tier Gilded Brass Frame */}
+                  <div className="relative p-3.5 sm:p-5 rounded-2xl bg-gradient-to-br from-[#f5d59a] via-[#b8975a] to-[#6d5122] shadow-[0_30px_70px_rgba(0,0,0,0.95),0_0_50px_rgba(212,175,55,0.35)]">
+                    {/* Filigree Corner Cartouches */}
+                    <div className="absolute top-1.5 left-1.5 w-5 h-5 border-t-2 border-l-2 border-[#fff5db] pointer-events-none" />
+                    <div className="absolute top-1.5 right-1.5 w-5 h-5 border-t-2 border-r-2 border-[#fff5db] pointer-events-none" />
+                    <div className="absolute bottom-1.5 left-1.5 w-5 h-5 border-b-2 border-l-2 border-[#fff5db] pointer-events-none" />
+                    <div className="absolute bottom-1.5 right-1.5 w-5 h-5 border-b-2 border-r-2 border-[#fff5db] pointer-events-none" />
 
-                    {/* Dark Inset Velvet/Walnut Bevel */}
-                    <div className="relative p-1.5 sm:p-2 bg-[#120f0d] rounded-xl overflow-hidden">
-                      
+                    {/* Dark Inset Velvet/Walnut Inner Border */}
+                    <div className="relative p-2 sm:p-2.5 bg-[#120f0d] rounded-xl overflow-hidden shadow-inner">
                       {/* Portrait Image (public/gopal.jpeg) */}
-                      <div className="relative overflow-hidden rounded-lg max-w-[320px] sm:max-w-[360px] aspect-[3/4]">
+                      <div className="relative overflow-hidden rounded-lg aspect-[3/4] w-full">
                         <img
                           src="/gopal.jpeg"
                           alt="Gopal Lahoti - Founder & Principal Interior Architect"
-                          className="w-full h-full object-cover object-top filter brightness-[1.02] contrast-[1.04] transition-transform duration-700 group-hover:scale-105"
+                          className="w-full h-full object-cover object-top filter brightness-[1.03] contrast-[1.05] transition-transform duration-700 group-hover:scale-105"
                         />
 
                         {/* Animated Golden Sheen Sweep */}
                         <div
-                          className="absolute inset-0 pointer-events-none opacity-20 group-hover:opacity-40 transition-opacity"
+                          className="absolute inset-0 pointer-events-none opacity-25 group-hover:opacity-45 transition-opacity"
                           style={{
                             background:
-                              "linear-gradient(115deg, transparent 25%, rgba(255,238,200,0.5) 50%, transparent 75%)",
+                              "linear-gradient(115deg, transparent 25%, rgba(255,238,200,0.55) 50%, transparent 75%)",
                             backgroundSize: "200% 200%",
                             animation: "founderSheen 6s infinite ease-in-out",
                           }}
                         />
 
                         {/* Subtle Vignette Rim */}
-                        <div className="absolute inset-0 pointer-events-none shadow-[inset_0_0_40px_rgba(0,0,0,0.6)]" />
+                        <div className="absolute inset-0 pointer-events-none shadow-[inset_0_0_50px_rgba(0,0,0,0.7)]" />
                       </div>
                     </div>
                   </div>
 
                   {/* Engraved Brushed Brass Museum Plaque */}
-                  <div className="mt-4 w-full p-3 sm:p-4 rounded-lg bg-gradient-to-r from-[#2c241c] via-[#3a3026] to-[#2c241c] border border-[#d4af37]/60 shadow-[0_8px_20px_rgba(0,0,0,0.6)] text-center relative">
+                  <div className="mt-5 w-full p-4 sm:p-5 rounded-xl bg-gradient-to-r from-[#282017] via-[#382d21] to-[#282017] border border-[#d4af37]/70 shadow-[0_12px_30px_rgba(0,0,0,0.7)] text-center relative">
                     {/* Corner Screw Rivets */}
-                    <div className="absolute top-1.5 left-2 w-1.5 h-1.5 rounded-full bg-[#d4af37]/60" />
-                    <div className="absolute top-1.5 right-2 w-1.5 h-1.5 rounded-full bg-[#d4af37]/60" />
-                    <div className="absolute bottom-1.5 left-2 w-1.5 h-1.5 rounded-full bg-[#d4af37]/60" />
-                    <div className="absolute bottom-1.5 right-2 w-1.5 h-1.5 rounded-full bg-[#d4af37]/60" />
+                    <div className="absolute top-2 left-2.5 w-2 h-2 rounded-full bg-[#d4af37]/80 shadow-[0_0_4px_rgba(212,175,55,0.8)]" />
+                    <div className="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-[#d4af37]/80 shadow-[0_0_4px_rgba(212,175,55,0.8)]" />
+                    <div className="absolute bottom-2 left-2.5 w-2 h-2 rounded-full bg-[#d4af37]/80 shadow-[0_0_4px_rgba(212,175,55,0.8)]" />
+                    <div className="absolute bottom-2 right-2.5 w-2 h-2 rounded-full bg-[#d4af37]/80 shadow-[0_0_4px_rgba(212,175,55,0.8)]" />
 
-                    <h4 className="font-serif text-lg sm:text-xl font-bold tracking-[0.2em] uppercase text-[#f5d59a]">
+                    <h4 className="font-serif text-xl sm:text-2xl font-bold tracking-[0.25em] uppercase text-[#f5d59a]">
                       Gopal Lahoti
                     </h4>
-                    <p className="text-[10px] sm:text-[11px] font-mono tracking-[0.25em] uppercase text-[#d4af37] mt-0.5 font-medium">
+                    <p className="text-[11px] sm:text-xs font-mono tracking-[0.28em] uppercase text-[#d4af37] mt-1 font-semibold">
                       Founder & Principal Interior Architect
                     </p>
-                    <p className="text-[9px] font-mono tracking-[0.2em] uppercase text-white/50 mt-1">
+                    <p className="text-[9px] sm:text-[10px] font-mono tracking-[0.22em] uppercase text-white/55 mt-1.5">
                       House of Interiors • Pune · Mumbai · Global
                     </p>
+                    <div className="mt-2 pt-2 border-t border-[#d4af37]/20 flex items-center justify-center space-x-2 text-[9px] font-mono tracking-widest text-[#d4af37]/60">
+                      <span>HALLMARK: GL-ATELIER-EST.2009</span>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              {/* Right Column (7 Cols): Monograph & Interior Designing Philosophy */}
-              <div className="lg:col-span-7 flex flex-col justify-center space-y-6">
-                
-                {/* Header Tagline & Vision */}
+              {/* Right Column (7 Cols): Architectural Narrative & Philosophy */}
+              <div className="lg:col-span-7 flex flex-col justify-center space-y-7">
                 <div>
-                  <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-[#d4af37]/10 border border-[#d4af37]/30 text-[#f5d59a] text-[10px] font-mono tracking-[0.25em] uppercase mb-3">
-                    <Sparkles size={12} className="text-[#d4af37]" />
-                    <span>Architectural Philosophy</span>
+                  <div className="inline-flex items-center space-x-2.5 px-4 py-1.5 rounded-full bg-[#d4af37]/15 border border-[#d4af37]/35 text-[#f5d59a] text-[10px] sm:text-[11px] font-mono tracking-[0.28em] uppercase mb-4 shadow-[0_0_15px_rgba(212,175,55,0.2)]">
+                    <Sparkles size={13} className="text-[#d4af37]" />
+                    <span>The Architect's Manifesto</span>
                   </div>
-                  <h3 className="font-serif text-2xl sm:text-3xl md:text-4xl text-[#fdfbf7] uppercase tracking-wide leading-tight">
-                    Sculpting Space Into <span className="text-[#f5d59a]">Timeless Emotion</span>
-                  </h3>
-                  <p className="text-neutral-300 font-light leading-relaxed text-xs sm:text-sm md:text-[15px] mt-3">
-                    Interior architecture is the orchestration of volume, noble materiality, and divine illumination. 
-                    Every residence, sacred mandir, and executive salon we craft is conceived without compromise — 
-                    translating architectural rigor into spaces that breathe serenity, prestige, and timeless permanence.
+                  <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl text-[#fdfbf7] uppercase tracking-wide leading-[1.15]">
+                    Sculpting Residential Monuments Into{" "}
+                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#f5d59a] via-[#e6bf6a] to-[#d4af37]">
+                      Timeless Emotion
+                    </span>
+                  </h1>
+                  <p className="text-neutral-300 font-light leading-relaxed text-sm sm:text-base md:text-[16px] mt-4">
+                    Interior architecture is the silent dialogue between soaring spatial volume, uncompromised noble
+                    minerals, and divine natural illumination. With over 15 years devoted to the art of bespoke palatial
+                    residences, sacred sanctums, and executive salons, Gopal Lahoti approaches every commission as an
+                    unrepeatable spatial masterpiece — translating structural rigor into environments of serene prestige,
+                    warmth, and generational permanence.
                   </p>
                 </div>
 
-                {/* 4 Interior Design Expertise Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                  {/* Card 1: Palatial Residences */}
-                  <div className="p-3.5 sm:p-4 rounded-xl bg-[#201b17] border border-[#d4af37]/20 hover:border-[#d4af37]/60 transition-all group">
-                    <div className="flex items-center space-x-2.5 mb-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#d4af37]" />
-                      <h5 className="font-serif text-sm uppercase tracking-wider text-[#f5d59a] font-semibold">
-                        Bespoke Residences
-                      </h5>
-                    </div>
-                    <p className="text-[11px] sm:text-xs text-neutral-400 font-light leading-relaxed">
-                      Double-height living salons, sculptural floating staircases, and seamless indoor-outdoor sanctuaries tailored for distinguished living.
-                    </p>
+                {/* Architectural Creed Quote Box */}
+                <div className="p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-[#1c1713] via-[#241d18] to-[#1c1713] border-l-4 border-l-[#d4af37] border-y border-r border-[#d4af37]/25 shadow-[0_15px_35px_rgba(0,0,0,0.5)] relative">
+                  <div className="text-3xl text-[#d4af37]/40 font-serif leading-none absolute top-3 left-3 select-none">
+                    “
                   </div>
-
-                  {/* Card 2: Sacred Mandirs */}
-                  <div className="p-3.5 sm:p-4 rounded-xl bg-[#201b17] border border-[#d4af37]/20 hover:border-[#d4af37]/60 transition-all group">
-                    <div className="flex items-center space-x-2.5 mb-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#d4af37]" />
-                      <h5 className="font-serif text-sm uppercase tracking-wider text-[#f5d59a] font-semibold">
-                        Sacred Sanctums
-                      </h5>
-                    </div>
-                    <p className="text-[11px] sm:text-xs text-neutral-400 font-light leading-relaxed">
-                      Pristine Makrana white marble sanctums, hand-carved backlit onyx halos, and acoustically resonant meditative prayer spaces.
-                    </p>
-                  </div>
-
-                  {/* Card 3: Executive Suites */}
-                  <div className="p-3.5 sm:p-4 rounded-xl bg-[#201b17] border border-[#d4af37]/20 hover:border-[#d4af37]/60 transition-all group">
-                    <div className="flex items-center space-x-2.5 mb-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#d4af37]" />
-                      <h5 className="font-serif text-sm uppercase tracking-wider text-[#f5d59a] font-semibold">
-                        Executive Boardrooms
-                      </h5>
-                    </div>
-                    <p className="text-[11px] sm:text-xs text-neutral-400 font-light leading-relaxed">
-                      Acoustic fluted walnut paneling, brushed brass concierge suites, and VIP hospitality lounges engineered for visionary leaders.
-                    </p>
-                  </div>
-
-                  {/* Card 4: Global Materiality */}
-                  <div className="p-3.5 sm:p-4 rounded-xl bg-[#201b17] border border-[#d4af37]/20 hover:border-[#d4af37]/60 transition-all group">
-                    <div className="flex items-center space-x-2.5 mb-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#d4af37]" />
-                      <h5 className="font-serif text-sm uppercase tracking-wider text-[#f5d59a] font-semibold">
-                        Turnkey Materiality
-                      </h5>
-                    </div>
-                    <p className="text-[11px] sm:text-xs text-neutral-400 font-light leading-relaxed">
-                      Direct quarry procurement of Italian Statuario & Nero Marquina, artisanal Italian leather, custom joinery, and intelligent circadian lighting.
-                    </p>
-                  </div>
+                  <p className="font-serif italic text-sm sm:text-base md:text-lg text-[#f5efe6] leading-relaxed pl-5">
+                    An interior should never merely be occupied; it should evoke reverence, stillness, and awe every
+                    time you step across its threshold.
+                  </p>
+                  <p className="text-[10px] sm:text-xs font-mono tracking-[0.25em] uppercase text-[#d4af37] text-right mt-3 font-semibold">
+                    — Gopal Lahoti, Principal Architect
+                  </p>
                 </div>
 
-                {/* Milestones / Impact Row */}
-                <div className="grid grid-cols-4 gap-2 sm:gap-3 py-3 px-4 rounded-xl bg-[#1b1714] border border-white/10 text-center">
-                  <div>
-                    <span className="font-serif text-lg sm:text-xl md:text-2xl font-bold text-[#f5d59a] block">
-                      15+
-                    </span>
-                    <span className="text-[9px] sm:text-[10px] font-mono tracking-wider text-white/60 uppercase">
-                      Years Craft
-                    </span>
-                  </div>
-                  <div>
-                    <span className="font-serif text-lg sm:text-xl md:text-2xl font-bold text-[#f5d59a] block">
-                      120+
-                    </span>
-                    <span className="text-[9px] sm:text-[10px] font-mono tracking-wider text-white/60 uppercase">
-                      Estates
-                    </span>
-                  </div>
-                  <div>
-                    <span className="font-serif text-lg sm:text-xl md:text-2xl font-bold text-[#f5d59a] block">
-                      100%
-                    </span>
-                    <span className="text-[9px] sm:text-[10px] font-mono tracking-wider text-white/60 uppercase">
-                      Turnkey
-                    </span>
-                  </div>
-                  <div>
-                    <span className="font-serif text-lg sm:text-xl md:text-2xl font-bold text-[#f5d59a] block">
-                      Global
-                    </span>
-                    <span className="text-[9px] sm:text-[10px] font-mono tracking-wider text-white/60 uppercase">
-                      Presence
-                    </span>
-                  </div>
-                </div>
-
-                {/* Consultation & Return CTAs */}
-                <div className="pt-2 flex flex-wrap items-center gap-3 sm:gap-4">
+                {/* Direct Action Consultation Buttons */}
+                <div className="pt-2 flex flex-wrap items-center gap-4">
                   <a
-                    href="https://wa.me/?text=Hello%20Gopal%20Lahoti%20Team%2C%20I%20would%20like%20to%20schedule%20a%20private%20interior%20design%20consultation."
+                    href="https://wa.me/?text=Hello%20Gopal%20Lahoti%20Team%2C%20I%20explored%20the%203D%20Mansion%20Atelier%20and%20would%20like%20to%20discuss%20a%20bespoke%20interior%20architectural%20project."
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 min-w-[200px] px-6 py-3.5 rounded-full bg-gradient-to-r from-[#d4af37] via-[#f5d59a] to-[#d4af37] text-black font-serif tracking-wider text-xs sm:text-sm font-semibold uppercase text-center shadow-[0_0_20px_rgba(212,175,55,0.4)] hover:shadow-[0_0_30px_rgba(245,213,154,0.7)] transition-all cursor-pointer"
+                    className="flex-1 min-w-[240px] px-8 py-4 rounded-full bg-gradient-to-r from-[#d4af37] via-[#f5d59a] to-[#d4af37] text-black font-serif tracking-[0.18em] text-xs sm:text-sm font-bold uppercase text-center shadow-[0_0_30px_rgba(212,175,55,0.45)] hover:shadow-[0_0_45px_rgba(245,213,154,0.75)] hover:scale-[1.02] transition-all cursor-pointer flex items-center justify-center space-x-2"
                   >
-                    Schedule Private Consultation
+                    <span>Schedule Private Consultation</span>
+                    <ArrowRight size={16} />
                   </a>
 
-                  <button
-                    onClick={() => triggerCloseFounderRef.current()}
-                    className="px-6 py-3.5 rounded-full border border-[#d4af37]/40 hover:border-[#f5d59a] text-[#f5efe6] font-serif tracking-wider text-xs sm:text-sm uppercase transition-all bg-white/5 hover:bg-white/10 cursor-pointer"
+                  <a
+                    href="tel:+919822000000"
+                    className="px-6 py-4 rounded-full border border-[#d4af37]/50 hover:border-[#f5d59a] text-[#f5efe6] font-serif tracking-wider text-xs sm:text-sm uppercase transition-all bg-white/5 hover:bg-white/10 flex items-center space-x-2 cursor-pointer"
                   >
-                    Return to Mansion Tour
-                  </button>
+                    <Phone size={15} className="text-[#d4af37]" />
+                    <span>Call Concierge</span>
+                  </a>
+                </div>
+              </div>
+            </section>
+
+            {/* SECTION 2: HERITAGE METRICS & MILESTONE STATS */}
+            <section className="w-full max-w-7xl mx-auto px-6 sm:px-12 py-12 border-y border-[#d4af37]/20">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8">
+                <div className="p-5 rounded-2xl bg-[#14100e] border border-[#d4af37]/20 text-center">
+                  <span className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold text-[#f5d59a] block">
+                    15+
+                  </span>
+                  <span className="text-[11px] sm:text-xs font-mono tracking-[0.2em] text-[#d4af37] uppercase font-semibold block mt-1">
+                    Years of Mastery
+                  </span>
+                  <p className="text-[11px] text-neutral-400 font-light mt-1">
+                    Crafting ultra-luxury residential sanctuaries across India and global enclaves.
+                  </p>
                 </div>
 
+                <div className="p-5 rounded-2xl bg-[#14100e] border border-[#d4af37]/20 text-center">
+                  <span className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold text-[#f5d59a] block">
+                    120+
+                  </span>
+                  <span className="text-[11px] sm:text-xs font-mono tracking-[0.2em] text-[#d4af37] uppercase font-semibold block mt-1">
+                    Palatial Estates
+                  </span>
+                  <p className="text-[11px] text-neutral-400 font-light mt-1">
+                    Executed without compromise for discerning families and visionary leaders.
+                  </p>
+                </div>
+
+                <div className="p-5 rounded-2xl bg-[#14100e] border border-[#d4af37]/20 text-center">
+                  <span className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold text-[#f5d59a] block">
+                    100%
+                  </span>
+                  <span className="text-[11px] sm:text-xs font-mono tracking-[0.2em] text-[#d4af37] uppercase font-semibold block mt-1">
+                    Turnkey Execution
+                  </span>
+                  <p className="text-[11px] text-neutral-400 font-light mt-1">
+                    Seamless lifecycle delivery from quarry procurement to final white-glove styling.
+                  </p>
+                </div>
+
+                <div className="p-5 rounded-2xl bg-[#14100e] border border-[#d4af37]/20 text-center">
+                  <span className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold text-[#f5d59a] block">
+                    4.9/5
+                  </span>
+                  <span className="text-[11px] sm:text-xs font-mono tracking-[0.2em] text-[#d4af37] uppercase font-semibold block mt-1">
+                    Client Trust
+                  </span>
+                  <p className="text-[11px] text-neutral-400 font-light mt-1">
+                    Generational relationships built on absolute discretion and perfection.
+                  </p>
+                </div>
               </div>
-            </div>
-          </div>
+            </section>
+
+            {/* SECTION 3: FOUR SIGNATURE ARCHITECTURAL DISCIPLINES */}
+            <section className="w-full max-w-7xl mx-auto px-6 sm:px-12 py-16 sm:py-24">
+              <div className="text-center max-w-3xl mx-auto mb-14 sm:mb-16">
+                <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-[#d4af37]/15 border border-[#d4af37]/30 text-[#f5d59a] text-[10px] font-mono tracking-[0.25em] uppercase mb-3">
+                  <Layers size={13} className="text-[#d4af37]" />
+                  <span>Curated Disciplines</span>
+                </div>
+                <h2 className="font-serif text-3xl sm:text-4xl md:text-5xl text-[#fdfbf7] uppercase tracking-wide">
+                  Haute Architectural Mastery
+                </h2>
+                <p className="text-neutral-400 font-light text-sm sm:text-base mt-3">
+                  Every spatial dimension is engineered with rigorous precision, bespoke materiality, and timeless beauty.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+                {/* Discipline 1: Palatial Bespoke Residences */}
+                <div className="p-6 sm:p-8 rounded-2xl bg-[#14100e] border border-[#d4af37]/25 hover:border-[#d4af37]/60 transition-all group shadow-[0_15px_35px_rgba(0,0,0,0.6)]">
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="text-xs font-mono tracking-[0.25em] text-[#d4af37] uppercase font-bold">
+                      01 / RESIDENTIAL
+                    </span>
+                    <span className="w-2 h-2 rounded-full bg-[#d4af37] group-hover:scale-150 transition-transform" />
+                  </div>
+                  <h3 className="font-serif text-2xl sm:text-3xl uppercase tracking-wider text-[#f5d59a] mb-3">
+                    Palatial Bespoke Residences
+                  </h3>
+                  <p className="text-neutral-300 font-light text-sm leading-relaxed mb-5">
+                    Double-height grand living salons, sculptural cantilevered floating staircases, climate-controlled
+                    sommelier vaults, and seamless indoor-outdoor sanctuaries tailored for distinguished living.
+                  </p>
+                  <div className="space-y-2 pt-3 border-t border-[#d4af37]/20">
+                    <div className="text-xs text-[#f5efe6] font-mono">
+                      <span className="text-[#d4af37] font-semibold">Architectural Systems:</span> Acoustic coffered ceilings, motorized floor-to-ceiling glass fenestrations, concealed air distribution.
+                    </div>
+                    <div className="text-xs text-[#f5efe6] font-mono">
+                      <span className="text-[#d4af37] font-semibold">Specified Materiality:</span> Bookmatched Italian Statuario, French fluted oak, polished champagne brass.
+                    </div>
+                  </div>
+                </div>
+
+                {/* Discipline 2: Sacred Sanctums & Mandir Architecture */}
+                <div className="p-6 sm:p-8 rounded-2xl bg-[#14100e] border border-[#d4af37]/25 hover:border-[#d4af37]/60 transition-all group shadow-[0_15px_35px_rgba(0,0,0,0.6)]">
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="text-xs font-mono tracking-[0.25em] text-[#d4af37] uppercase font-bold">
+                      02 / SPIRITUAL
+                    </span>
+                    <span className="w-2 h-2 rounded-full bg-[#d4af37] group-hover:scale-150 transition-transform" />
+                  </div>
+                  <h3 className="font-serif text-2xl sm:text-3xl uppercase tracking-wider text-[#f5d59a] mb-3">
+                    Sacred Sanctums & Mandirs
+                  </h3>
+                  <p className="text-neutral-300 font-light text-sm leading-relaxed mb-5">
+                    Monolithic Makrana white marble sanctuaries, laser-cut Vedic geometry brass jali screens, and
+                    sound-engineered meditative acoustic spaces designed for profound spiritual communion.
+                  </p>
+                  <div className="space-y-2 pt-3 border-t border-[#d4af37]/20">
+                    <div className="text-xs text-[#f5efe6] font-mono">
+                      <span className="text-[#d4af37] font-semibold">Architectural Systems:</span> Zero-shadow perimeter warm illumination, floating sanctum plinths, acoustic Vedic resonance.
+                    </div>
+                    <div className="text-xs text-[#f5efe6] font-mono">
+                      <span className="text-[#d4af37] font-semibold">Specified Materiality:</span> Pure Makrana Grade-A White Marble, 24K gold leaf gilding, cast temple bronze, backlit honey onyx.
+                    </div>
+                  </div>
+                </div>
+
+                {/* Discipline 3: Executive Boardrooms & Private Salons */}
+                <div className="p-6 sm:p-8 rounded-2xl bg-[#14100e] border border-[#d4af37]/25 hover:border-[#d4af37]/60 transition-all group shadow-[0_15px_35px_rgba(0,0,0,0.6)]">
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="text-xs font-mono tracking-[0.25em] text-[#d4af37] uppercase font-bold">
+                      03 / CORPORATE
+                    </span>
+                    <span className="w-2 h-2 rounded-full bg-[#d4af37] group-hover:scale-150 transition-transform" />
+                  </div>
+                  <h3 className="font-serif text-2xl sm:text-3xl uppercase tracking-wider text-[#f5d59a] mb-3">
+                    Executive Boardrooms & Salons
+                  </h3>
+                  <p className="text-neutral-300 font-light text-sm leading-relaxed mb-5">
+                    High-stakes corporate boardrooms, VIP hospitality lounges, and private executive libraries engineered
+                    for visionary founders, captains of industry, and confidential strategic dialogues.
+                  </p>
+                  <div className="space-y-2 pt-3 border-t border-[#d4af37]/20">
+                    <div className="text-xs text-[#f5efe6] font-mono">
+                      <span className="text-[#d4af37] font-semibold">Architectural Systems:</span> Sound-isolated double-skin acoustic partitions, concealed 4K projection automation.
+                    </div>
+                    <div className="text-xs text-[#f5efe6] font-mono">
+                      <span className="text-[#d4af37] font-semibold">Specified Materiality:</span> Smoked eucalyptus veneer, nero marquina conference slabs, Belgian acoustic velvet.
+                    </div>
+                  </div>
+                </div>
+
+                {/* Discipline 4: Turnkey Materiality & Global Procurement */}
+                <div className="p-6 sm:p-8 rounded-2xl bg-[#14100e] border border-[#d4af37]/25 hover:border-[#d4af37]/60 transition-all group shadow-[0_15px_35px_rgba(0,0,0,0.6)]">
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="text-xs font-mono tracking-[0.25em] text-[#d4af37] uppercase font-bold">
+                      04 / PROCUREMENT
+                    </span>
+                    <span className="w-2 h-2 rounded-full bg-[#d4af37] group-hover:scale-150 transition-transform" />
+                  </div>
+                  <h3 className="font-serif text-2xl sm:text-3xl uppercase tracking-wider text-[#f5d59a] mb-3">
+                    Turnkey Materiality & Sourcing
+                  </h3>
+                  <p className="text-neutral-300 font-light text-sm leading-relaxed mb-5">
+                    Direct quarry block procurement in Carrara, Verona, and Antwerp, proprietary master millwork
+                    facilities, and white-glove site installation executed with zero tolerance and absolute precision.
+                  </p>
+                  <div className="space-y-2 pt-3 border-t border-[#d4af37]/20">
+                    <div className="text-xs text-[#f5efe6] font-mono">
+                      <span className="text-[#d4af37] font-semibold">Architectural Systems:</span> In-house CNC stone carving, custom bronze casting, Lutron/KNX smart automation.
+                    </div>
+                    <div className="text-xs text-[#f5efe6] font-mono">
+                      <span className="text-[#d4af37] font-semibold">Specified Materiality:</span> Hand-selected Antolini exotic quartzites, titanium architectural hardware, bespoke silk-wool carpets.
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* SECTION 4: THE 3-PHASE BESPOKE COMMISSION JOURNEY */}
+            <section className="w-full max-w-7xl mx-auto px-6 sm:px-12 py-16 sm:py-20 bg-[#120f0d]/60 rounded-3xl border border-[#d4af37]/20 my-6">
+              <div className="text-center max-w-2xl mx-auto mb-14">
+                <span className="text-xs font-mono tracking-[0.25em] text-[#d4af37] uppercase font-bold block mb-2">
+                  The Commission Journey
+                </span>
+                <h2 className="font-serif text-3xl sm:text-4xl text-[#fdfbf7] uppercase tracking-wide">
+                  From Vision to Monumental Reality
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                {/* Step 1 */}
+                <div className="p-6 rounded-2xl bg-[#181411] border border-[#d4af37]/20 relative">
+                  <div className="w-10 h-10 rounded-full bg-[#d4af37]/20 border border-[#d4af37] text-[#f5d59a] font-serif text-lg font-bold flex items-center justify-center mb-4">
+                    1
+                  </div>
+                  <h4 className="font-serif text-xl uppercase tracking-wider text-[#f5d59a] mb-2 font-semibold">
+                    Spatial Dialogue
+                  </h4>
+                  <p className="text-neutral-400 font-light text-xs sm:text-sm leading-relaxed">
+                    Immersion into family rituals, lifestyle orientation, and architectural volume studies. We map
+                    spatial zones, natural light axes, and structural proportions before sketching the first line.
+                  </p>
+                </div>
+
+                {/* Step 2 */}
+                <div className="p-6 rounded-2xl bg-[#181411] border border-[#d4af37]/20 relative">
+                  <div className="w-10 h-10 rounded-full bg-[#d4af37]/20 border border-[#d4af37] text-[#f5d59a] font-serif text-lg font-bold flex items-center justify-center mb-4">
+                    2
+                  </div>
+                  <h4 className="font-serif text-xl uppercase tracking-wider text-[#f5d59a] mb-2 font-semibold">
+                    Mineral Curation
+                  </h4>
+                  <p className="text-neutral-400 font-light text-xs sm:text-sm leading-relaxed">
+                    Direct hand-selection of marble slabs at Italian and Indian quarries. 1:1 joinery mockups, custom
+                    hardware casting prototypes, and complete photorealistic 3D spatial simulations.
+                  </p>
+                </div>
+
+                {/* Step 3 */}
+                <div className="p-6 rounded-2xl bg-[#181411] border border-[#d4af37]/20 relative">
+                  <div className="w-10 h-10 rounded-full bg-[#d4af37]/20 border border-[#d4af37] text-[#f5d59a] font-serif text-lg font-bold flex items-center justify-center mb-4">
+                    3
+                  </div>
+                  <h4 className="font-serif text-xl uppercase tracking-wider text-[#f5d59a] mb-2 font-semibold">
+                    White-Glove Handover
+                  </h4>
+                  <p className="text-neutral-400 font-light text-xs sm:text-sm leading-relaxed">
+                    Flawless turnkey execution by our master craftsmen. White-glove installation, curated artwork styling,
+                    circadian lighting calibration, and the formal ceremonial handover.
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            {/* SECTION 5: VIP CONCIERGE & RETURN BAR */}
+            <section className="w-full max-w-4xl mx-auto px-6 sm:px-12 py-16 sm:py-24 text-center">
+              <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-[#d4af37]/15 border border-[#d4af37]/35 text-[#f5d59a] text-[10px] font-mono tracking-[0.25em] uppercase mb-4">
+                <Sparkles size={12} className="text-[#d4af37]" />
+                <span>Bespoke Spatial Inquiries</span>
+              </div>
+              <h2 className="font-serif text-3xl sm:text-4xl md:text-5xl text-[#fdfbf7] uppercase tracking-wide">
+                Initiate Your Spatial Journey
+              </h2>
+              <p className="text-neutral-300 font-light text-sm sm:text-base max-w-2xl mx-auto mt-4 leading-relaxed">
+                Every bespoke commission begins with a private, confidential dialogue with Gopal Lahoti and our principal
+                architectural studio.
+              </p>
+
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+                <a
+                  href="https://wa.me/?text=Hello%20Gopal%20Lahoti%20Team%2C%20I%20explored%20the%203D%20Mansion%20Atelier%20and%20would%20like%20to%20discuss%20a%20bespoke%20interior%20architectural%20project."
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-8 py-4 rounded-full bg-gradient-to-r from-[#d4af37] via-[#f5d59a] to-[#d4af37] text-black font-serif tracking-wider text-xs sm:text-sm font-bold uppercase shadow-[0_0_35px_rgba(212,175,55,0.45)] hover:shadow-[0_0_50px_rgba(245,213,154,0.75)] hover:scale-[1.03] transition-all cursor-pointer flex items-center space-x-2"
+                >
+                  <MessageSquare size={16} />
+                  <span>Start WhatsApp VIP Consultation</span>
+                </a>
+
+                <button
+                  onClick={() => triggerCloseFounderRef.current()}
+                  className="px-8 py-4 rounded-full border border-[#d4af37]/60 hover:border-[#f5d59a] text-[#f5efe6] font-serif tracking-wider text-xs sm:text-sm uppercase transition-all bg-white/5 hover:bg-white/10 flex items-center space-x-2 cursor-pointer shadow-[0_0_20px_rgba(0,0,0,0.5)]"
+                >
+                  <ChevronLeft size={16} />
+                  <span>Return to 3D Mansion Tour</span>
+                </button>
+              </div>
+
+              <div className="mt-14 pt-8 border-t border-[#d4af37]/20 flex flex-col sm:flex-row items-center justify-between text-[11px] font-mono tracking-widest text-[#d4af37]/70 uppercase">
+                <span>© {new Date().getFullYear()} Gopal Lahoti • House of Interiors</span>
+                <span className="mt-2 sm:mt-0">Pune · Mumbai · International Commissions</span>
+              </div>
+            </section>
+          </main>
         </div>
       )}
 
