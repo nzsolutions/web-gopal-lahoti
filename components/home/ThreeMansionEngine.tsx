@@ -119,12 +119,29 @@ const CHAMBER_DATA: ChamberInfo[] = [
     subtitle: "Sculptural Brass Concierge & Chevron Timber Foyer",
     location: "BKC Commercial Hub, Mumbai",
     sqft: "3,200 SQ. FT.",
-    heroProgress: 0.97,
+    heroProgress: 0.94,
     specs: {
       description:
         "An opulent corporate reception and hospitality lobby defined by a custom sculptural brushed brass concierge desk, illuminated backlit corporate insignia on handcrafted chevron timber walls, and executive visitor waiting salons.",
       materials: ["Brushed Brass Concierge Counter", "Chevron Oak Paneling", "Fluted Architectural Glass"],
       details: ["Backlit Metallic Insignia", "Integrated Toe-Kick Wash", "Acoustic Meeting Portals"],
+    },
+  },
+  {
+    id: "founder",
+    chapterNum: "THE FOUNDER",
+    title1: "FOUNDER'S",
+    title2: "ATELIER",
+    timelineTitle: "Founder's Atelier",
+    subtitle: "Gopal Lahoti • Principal Interior Architect",
+    location: "House of Interiors HQ, Pune & Mumbai",
+    sqft: "SANCTUARY",
+    heroProgress: 1.00,
+    specs: {
+      description:
+        "The private creative atelier of Gopal Lahoti. A masterclass in haute interior architecture fusing rare Italian marbles, custom fluted timber millwork, sculpted brass detailing, and curated art.",
+      materials: ["Italian Nero Marquina Marble", "Hand-Forged Antique Brass", "Smoked Walnut Millwork", "Backlit Honey Onyx"],
+      details: ["Private Architectural Drawing Suite", "Haute Material Library", "Curated Classical Antiquities"],
     },
   },
 ];
@@ -154,6 +171,36 @@ export default function ThreeMansionEngine() {
   const [isLoading, setIsLoading] = useState(true);
   const [preloaderFading, setPreloaderFading] = useState(false);
   const [loadProgress, setLoadProgress] = useState(0);
+
+  // Founder's Atelier states & refs
+  const [showFounderModal, setShowFounderModal] = useState(false);
+  const [cardTilt, setCardTilt] = useState({ rx: 0, ry: 0 });
+  const isFounderOpenRef = useRef(false);
+  const founderCTAButtonRef = useRef<HTMLDivElement | null>(null);
+  const founderDoorRef = useRef<{
+    leftPivot: THREE.Group | null;
+    rightPivot: THREE.Group | null;
+    floorSpillMat: THREE.MeshBasicMaterial | null;
+    focalLightSpill: THREE.SpotLight | null;
+  }>({
+    leftPivot: null,
+    rightPivot: null,
+    floorSpillMat: null,
+    focalLightSpill: null,
+  });
+  const triggerOpenFounderRef = useRef<() => void>(() => {});
+  const triggerCloseFounderRef = useRef<() => void>(() => {});
+
+  const handleCardMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    setCardTilt({ rx: -y * 10, ry: x * 10 });
+  };
+
+  const handleCardMouseLeave = () => {
+    setCardTilt({ rx: 0, ry: 0 });
+  };
 
   // Logo assembly preloader refs & state
   const logoWrapperRef = useRef<HTMLDivElement>(null);
@@ -3330,108 +3377,243 @@ export default function ThreeMansionEngine() {
     );
     backlitWindow.position.set(0, 3.0, 0.02);
 
-    // Intricate Dark Patinated Bronze Geometric Trellis / Tracery Grid
-    const traceryGroup = new THREE.Group();
-    traceryGroup.position.set(0, 3.0, 0.06);
-    // Vertical tracery mullions
-    for (let tx = -1.6; tx <= 1.6; tx += 0.8) {
-      const mullion = new THREE.Mesh(
-        new THREE.BoxGeometry(0.04, 6.0, 0.04),
-        darkBronzeMat
+    // Array of interactive meshes (chamber wall murals + founder door) for raycasting click
+    const inspectableMuralMeshes: THREE.Mesh[] = [];
+
+    // --- MONUMENTAL FOUNDER'S DOUBLE DOORS (TERMINUS ATELIER PORTAL) ---
+    const founderDoorGroup = new THREE.Group();
+    founderDoorGroup.position.set(0, 0, 0.06);
+
+    // Luxury Door Finishes
+    const founderWoodMat = new THREE.MeshStandardMaterial({
+      color: 0x181412,
+      roughness: 0.32,
+      metalness: 0.08,
+    });
+
+    const founderGoldBevelMat = new THREE.MeshStandardMaterial({
+      color: 0xd4af37,
+      roughness: 0.22,
+      metalness: 0.85,
+    });
+
+    const founderBrassHardwareMat = new THREE.MeshStandardMaterial({
+      color: 0xe6bf6a,
+      roughness: 0.18,
+      metalness: 0.92,
+    });
+
+    // Outer Door Jamb Casings
+    const doorJambGeo = new THREE.BoxGeometry(0.08, 5.88, 0.22);
+    const leftDoorJamb = new THREE.Mesh(doorJambGeo, founderGoldBevelMat);
+    leftDoorJamb.position.set(-2.35, 2.94, 0.06);
+    const rightDoorJamb = new THREE.Mesh(doorJambGeo, founderGoldBevelMat);
+    rightDoorJamb.position.set(2.35, 2.94, 0.06);
+
+    // Threshold Brass Sill Plate
+    const doorSillPlate = new THREE.Mesh(
+      new THREE.BoxGeometry(4.74, 0.02, 0.45),
+      founderGoldBevelMat
+    );
+    doorSillPlate.position.set(0, 0.01, 0.12);
+    founderDoorGroup.add(leftDoorJamb, rightDoorJamb, doorSillPlate);
+
+    // Left and Right Pivot Groups for realistic inward door swing
+    const founderLeftPivot = new THREE.Group();
+    founderLeftPivot.position.set(-2.31, 0, 0.10);
+
+    const founderRightPivot = new THREE.Group();
+    founderRightPivot.position.set(2.31, 0, 0.10);
+
+    const doorLeafW = 2.29;
+    const doorLeafH = 5.82;
+    const doorLeafD = 0.12;
+
+    const buildFounderDoorLeaf = (isLeft: boolean, pivot: THREE.Group) => {
+      const leafGroup = new THREE.Group();
+      const sign = isLeft ? 1 : -1;
+      const leafCenterOffset = sign * (doorLeafW / 2);
+
+      // 1. Solid Dark Walnut Core Slab
+      const slabGeo = new THREE.BoxGeometry(doorLeafW, doorLeafH, doorLeafD);
+      const slabMesh = new THREE.Mesh(slabGeo, founderWoodMat);
+      slabMesh.position.set(leafCenterOffset, doorLeafH / 2, 0);
+      slabMesh.userData = { isFounderDoor: true, isLeftDoor: isLeft };
+      leafGroup.add(slabMesh);
+      inspectableMuralMeshes.push(slabMesh);
+
+      // 2. Gilded Brass Perimeter Trim Framing
+      const frameThick = 0.055;
+      const frameDepth = 0.035;
+      const horizTrimGeo = new THREE.BoxGeometry(doorLeafW, frameThick, frameDepth);
+      const topTrim = new THREE.Mesh(horizTrimGeo, founderGoldBevelMat);
+      topTrim.position.set(leafCenterOffset, doorLeafH - frameThick / 2, doorLeafD / 2 + frameDepth / 2);
+      const botTrim = new THREE.Mesh(horizTrimGeo, founderGoldBevelMat);
+      botTrim.position.set(leafCenterOffset, frameThick / 2, doorLeafD / 2 + frameDepth / 2);
+
+      const vertTrimGeo = new THREE.BoxGeometry(frameThick, doorLeafH, frameDepth);
+      const leftStile = new THREE.Mesh(vertTrimGeo, founderGoldBevelMat);
+      leftStile.position.set(leafCenterOffset - (doorLeafW / 2 - frameThick / 2), doorLeafH / 2, doorLeafD / 2 + frameDepth / 2);
+      const rightStile = new THREE.Mesh(vertTrimGeo, founderGoldBevelMat);
+      rightStile.position.set(leafCenterOffset + (doorLeafW / 2 - frameThick / 2), doorLeafH / 2, doorLeafD / 2 + frameDepth / 2);
+      leafGroup.add(topTrim, botTrim, leftStile, rightStile);
+
+      // 3. Three Classical Coffered Panels with Molded Bevels
+      const panels = [
+        { yCenter: 0.82, pHeight: 1.15 },
+        { yCenter: 2.22, pHeight: 1.10 },
+        { yCenter: 4.38, pHeight: 2.50 },
+      ];
+
+      const panelW = doorLeafW - 0.28;
+      panels.forEach((p) => {
+        const pBack = new THREE.Mesh(
+          new THREE.BoxGeometry(panelW, p.pHeight, 0.03),
+          founderWoodMat
+        );
+        pBack.position.set(leafCenterOffset, p.yCenter, doorLeafD / 2 + 0.015);
+        pBack.userData = { isFounderDoor: true };
+        leafGroup.add(pBack);
+        inspectableMuralMeshes.push(pBack);
+
+        const borderMat = founderGoldBevelMat;
+        const bThick = 0.035;
+        const bDepth = 0.03;
+        const pHT = new THREE.Mesh(new THREE.BoxGeometry(panelW, bThick, bDepth), borderMat);
+        pHT.position.set(leafCenterOffset, p.yCenter + p.pHeight / 2 - bThick / 2, doorLeafD / 2 + 0.03);
+        const pHB = new THREE.Mesh(new THREE.BoxGeometry(panelW, bThick, bDepth), borderMat);
+        pHB.position.set(leafCenterOffset, p.yCenter - p.pHeight / 2 + bThick / 2, doorLeafD / 2 + 0.03);
+        const pVL = new THREE.Mesh(new THREE.BoxGeometry(bThick, p.pHeight, bDepth), borderMat);
+        pVL.position.set(leafCenterOffset - (panelW / 2 - bThick / 2), p.yCenter, doorLeafD / 2 + 0.03);
+        const pVR = new THREE.Mesh(new THREE.BoxGeometry(bThick, p.pHeight, bDepth), borderMat);
+        pVR.position.set(leafCenterOffset + (panelW / 2 - bThick / 2), p.yCenter, doorLeafD / 2 + 0.03);
+        leafGroup.add(pHT, pHB, pVL, pVR);
+
+        // Center Diamond Brass Boss
+        const boss = new THREE.Mesh(
+          new THREE.BoxGeometry(0.22, 0.22, 0.04),
+          founderBrassHardwareMat
+        );
+        boss.rotation.z = Math.PI / 4;
+        boss.position.set(leafCenterOffset, p.yCenter, doorLeafD / 2 + 0.035);
+        leafGroup.add(boss);
+      });
+
+      // 4. Monumental Fluted Brass Pull Handle (Vertical Bar near meeting edge)
+      const handleX = isLeft
+        ? leafCenterOffset + (doorLeafW / 2 - 0.20)
+        : leafCenterOffset - (doorLeafW / 2 - 0.20);
+      const handleY = 2.35;
+      const handleZ = doorLeafD / 2 + 0.12;
+
+      const pullBar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.035, 0.035, 2.2, 24),
+        founderBrassHardwareMat
       );
-      mullion.position.set(tx, 0, 0);
-      traceryGroup.add(mullion);
-    }
-    // Horizontal transom bars
-    for (let ty = -2.0; ty <= 2.0; ty += 1.0) {
-      const transom = new THREE.Mesh(
-        new THREE.BoxGeometry(4.7, 0.04, 0.04),
-        darkBronzeMat
+      pullBar.position.set(handleX, handleY, handleZ);
+      pullBar.userData = { isFounderDoor: true };
+      leafGroup.add(pullBar);
+      inspectableMuralMeshes.push(pullBar);
+
+      // Stanchion Brackets
+      [-0.95, 0, 0.95].forEach((offsetY) => {
+        const standoff = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.045, 0.045, 0.09, 20),
+          founderBrassHardwareMat
+        );
+        standoff.rotation.x = Math.PI / 2;
+        standoff.position.set(handleX, handleY + offsetY, doorLeafD / 2 + 0.05);
+        leafGroup.add(standoff);
+      });
+
+      // 5. Half Medallion Royal Escutcheon at Center Edge
+      const escutcheonX = isLeft
+        ? leafCenterOffset + doorLeafW / 2
+        : leafCenterOffset - doorLeafW / 2;
+      const escutcheonGeo = new THREE.CylinderGeometry(
+        0.36,
+        0.36,
+        0.04,
+        32,
+        1,
+        false,
+        isLeft ? Math.PI / 2 : -Math.PI / 2,
+        Math.PI
       );
-      transom.position.set(0, ty, 0);
-      traceryGroup.add(transom);
-    }
+      const escutcheon = new THREE.Mesh(escutcheonGeo, founderBrassHardwareMat);
+      escutcheon.rotation.x = Math.PI / 2;
+      escutcheon.position.set(escutcheonX, handleY, doorLeafD / 2 + 0.03);
+      escutcheon.userData = { isFounderDoor: true };
+      leafGroup.add(escutcheon);
+      inspectableMuralMeshes.push(escutcheon);
 
-    // 3. Monolithic Curved Calacatta Gold Console Table & Statement Centerpiece Ensemble
-    const consoleGroup = new THREE.Group();
-    consoleGroup.position.set(0, 0, 1.5); // Z = -117.0
+      pivot.add(leafGroup);
+    };
 
-    // Calacatta Marble Console Top (3.4m wide, rounded bullnose edge)
-    const consoleTop = new THREE.Mesh(
-      new THREE.BoxGeometry(3.4, 0.14, 0.75),
-      calacattaConsoleMat
+    buildFounderDoorLeaf(true, founderLeftPivot);
+    buildFounderDoorLeaf(false, founderRightPivot);
+    founderDoorGroup.add(founderLeftPivot, founderRightPivot);
+
+    founderDoorRef.current.leftPivot = founderLeftPivot;
+    founderDoorRef.current.rightPivot = founderRightPivot;
+
+    // 6. Arch Lintel Plaque ("ATELIER GOPAL LAHOTI")
+    const createFounderLintelTexture = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1024;
+      canvas.height = 256;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+
+      const grad = ctx.createLinearGradient(0, 0, 1024, 256);
+      grad.addColorStop(0, "#161210");
+      grad.addColorStop(0.5, "#251d18");
+      grad.addColorStop(1, "#161210");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1024, 256);
+
+      ctx.strokeStyle = "#d4af37";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(16, 16, 992, 224);
+
+      ctx.strokeStyle = "#8c6d32";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(26, 26, 972, 204);
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      ctx.font = "bold 60px 'Playfair Display', 'Cinzel', serif";
+      ctx.fillStyle = "#f5d59a";
+      ctx.shadowColor = "rgba(0,0,0,0.85)";
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetX = 2;
+      ctx.shadowOffsetY = 2;
+      ctx.fillText("ATELIER GOPAL LAHOTI", 512, 102);
+
+      ctx.font = "600 22px 'Cinzel', 'Montserrat', sans-serif";
+      ctx.fillStyle = "#dfb76c";
+      ctx.fillText("FOUNDER & PRINCIPAL INTERIOR ARCHITECT", 512, 168);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      return tex;
+    };
+
+    const lintelTex = createFounderLintelTexture();
+    const lintelMat = new THREE.MeshStandardMaterial({
+      map: lintelTex,
+      roughness: 0.35,
+      metalness: 0.5,
+    });
+    const lintelPlaque = new THREE.Mesh(
+      new THREE.BoxGeometry(4.2, 0.72, 0.08),
+      lintelMat
     );
-    consoleTop.position.set(0, 1.15, 0);
+    lintelPlaque.position.set(0, 6.38, 0.35);
+    founderDoorGroup.add(lintelPlaque);
 
-    // Antique Brass perimeter edge banding under marble slab
-    const consoleGoldEdge = new THREE.Mesh(
-      new THREE.BoxGeometry(3.42, 0.035, 0.77),
-      antiqueGoldMat
-    );
-    consoleGoldEdge.position.set(0, 1.065, 0);
-
-    // Twin Fluted Antique Bronze Cylindrical Pedestals
-    const pedGeo = new THREE.CylinderGeometry(0.28, 0.32, 1.05, 32);
-    const leftConsolePed = new THREE.Mesh(pedGeo, sculpturalBronzeDeskMat);
-    leftConsolePed.position.set(-1.15, 0.525, 0);
-    const rightConsolePed = new THREE.Mesh(pedGeo, sculpturalBronzeDeskMat);
-    rightConsolePed.position.set(1.15, 0.525, 0);
-
-    // Plinth bases in Calacatta marble
-    const plinthGeo = new THREE.BoxGeometry(0.72, 0.08, 0.72);
-    const leftPlinth = new THREE.Mesh(plinthGeo, calacattaConsoleMat);
-    leftPlinth.position.set(-1.15, 0.04, 0);
-    const rightPlinth = new THREE.Mesh(plinthGeo, calacattaConsoleMat);
-    rightPlinth.position.set(1.15, 0.04, 0);
-
-    // Grounding Contact Shadows under Console Plinths
-    const leftPlinthShadow = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), contactShadowMat);
-    leftPlinthShadow.rotation.x = -Math.PI / 2;
-    leftPlinthShadow.position.set(-1.15, 0.005, 0);
-    const rightPlinthShadow = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), contactShadowMat);
-    rightPlinthShadow.rotation.x = -Math.PI / 2;
-    rightPlinthShadow.position.set(1.15, 0.005, 0);
-
-    // 4. Statement Classical-Modern Sculptural Armillary & Bronze Centerpiece (Silhouetted against backlit window)
-    const focalSculptureGroup = new THREE.Group();
-    focalSculptureGroup.position.set(0, 1.25, 0);
-
-    const urnBase = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.24, 0.30, 0.12, 32),
-      antiqueGoldMat
-    );
-    urnBase.position.set(0, 0.06, 0);
-
-    const urnBody = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.38, 0.18, 0.65, 32),
-      darkBronzeMat
-    );
-    urnBody.position.set(0, 0.44, 0);
-
-    const outerRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.75, 0.045, 16, 64),
-      antiqueGoldMat
-    );
-    outerRing.position.set(0, 0.95, 0);
-
-    const innerRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.55, 0.04, 16, 64),
-      darkBronzeMat
-    );
-    innerRing.position.set(0, 0.95, 0);
-    innerRing.rotation.x = Math.PI / 3;
-
-    const coreJewel = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.32, 0),
-      antiqueGoldMat
-    );
-    coreJewel.position.set(0, 0.95, 0);
-
-    focalSculptureGroup.add(urnBase, urnBody, outerRing, innerRing, coreJewel);
-
-    // 5. Flanking Monumental Bronze Torchères (Left & Right at X = ±2.3)
-    const torchereGeo = new THREE.CylinderGeometry(0.08, 0.14, 2.2, 24);
-    const torchereUrnGeo = new THREE.CylinderGeometry(0.22, 0.14, 0.35, 24);
+    // Flanking Monumental Arch Sconces using torchereGlowMat (for lighting reveal compatibility)
     const torchereGlowMat = new THREE.MeshStandardMaterial({
       color: 0xffecc4,
       emissive: 0xffcb6e,
@@ -3440,31 +3622,33 @@ export default function ThreeMansionEngine() {
       metalness: 0.05,
     });
 
-    const leftTorchere = new THREE.Mesh(torchereGeo, darkBronzeMat);
-    leftTorchere.position.set(-2.3, 1.1, 0);
-    const leftUrn = new THREE.Mesh(torchereUrnGeo, torchereGlowMat);
-    leftUrn.position.set(-2.3, 2.35, 0);
+    [-2.8, 2.8].forEach((sx) => {
+      const sconceArm = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.04, 0.04, 0.65, 16),
+        founderGoldBevelMat
+      );
+      sconceArm.rotation.x = Math.PI / 3;
+      sconceArm.position.set(sx, 3.4, 0.38);
 
-    const rightTorchere = new THREE.Mesh(torchereGeo, darkBronzeMat);
-    rightTorchere.position.set(2.3, 1.1, 0);
-    const rightUrn = new THREE.Mesh(torchereUrnGeo, torchereGlowMat);
-    rightUrn.position.set(2.3, 2.35, 0);
+      const sconceLantern = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.12, 0.42, 20),
+        torchereGlowMat
+      );
+      sconceLantern.position.set(sx, 3.75, 0.55);
+      founderDoorGroup.add(sconceArm, sconceLantern);
+    });
 
-    consoleGroup.add(
-      consoleTop,
-      consoleGoldEdge,
-      leftConsolePed,
-      rightConsolePed,
-      leftPlinth,
-      rightPlinth,
-      leftPlinthShadow,
-      rightPlinthShadow,
-      focalSculptureGroup,
-      leftTorchere,
-      leftUrn,
-      rightTorchere,
-      rightUrn
-    );
+    // Standalone empty sculpture group for compatibility
+    const focalSculptureGroup = new THREE.Group();
+
+    // Dedicated Door Key Spotlight
+    const founderDoorSpot = new THREE.SpotLight(0xffeed6, 3.6, 18, Math.PI / 3.2, 0.45, 1.2);
+    founderDoorSpot.position.set(0, 6.4, hallZEnd + 6.5);
+    const founderDoorTarget = new THREE.Object3D();
+    founderDoorTarget.position.set(0, 2.8, hallZEnd + 1.5);
+    hallwayGroup.add(founderDoorTarget);
+    founderDoorSpot.target = founderDoorTarget;
+    hallwayGroup.add(founderDoorSpot);
 
     // 6. SINGLE HERO DYNAMIC SPOTLIGHT (Light Spill through Archway across marble floor)
     const focalLightSpill = new THREE.SpotLight(
@@ -3498,6 +3682,9 @@ export default function ThreeMansionEngine() {
     floorSpillMesh.position.set(0, 0.009, hallZEnd + 16);
     hallwayGroup.add(floorSpillMesh);
 
+    founderDoorRef.current.floorSpillMat = floorSpillMat;
+    founderDoorRef.current.focalLightSpill = focalLightSpill;
+
     focalGroup.add(
       archLeftPost,
       archRightPost,
@@ -3513,8 +3700,7 @@ export default function ThreeMansionEngine() {
       rightBase,
       keystone,
       backlitWindow,
-      traceryGroup,
-      consoleGroup
+      founderDoorGroup
     );
     hallwayGroup.add(focalGroup);
 
@@ -3680,7 +3866,6 @@ export default function ThreeMansionEngine() {
     const muralGlassGeos: THREE.BufferGeometry[] = [];
     const muralShadowGeos: THREE.BufferGeometry[] = [];
     const corridorMuralMeshes: THREE.Mesh[] = [];
-    const inspectableMuralMeshes: THREE.Mesh[] = [];
 
     const createMonumental2BlockMural = (
       x: number,
@@ -7089,19 +7274,23 @@ export default function ThreeMansionEngine() {
       { t: 0.87, pos: new THREE.Vector3(-9.2, 2.15, -120.0), look: new THREE.Vector3(-20.0, 3.20, -120.0) },
       // 0.90: Gliding backward through Portal V doorway into hallway
       { t: 0.90, pos: new THREE.Vector3(-4.0, 2.3, -123.0), look: new THREE.Vector3(0, 2.4, -136.0) },
-      // 0.93: Advancing in central gallery toward Portal VI
-      { t: 0.93, pos: new THREE.Vector3(0, 2.4, -132.0), look: new THREE.Vector3(1.2, 2.35, -144.0) },
+      // 0.92: Advancing in central gallery toward Portal VI
+      { t: 0.92, pos: new THREE.Vector3(0, 2.4, -132.0), look: new THREE.Vector3(1.2, 2.35, -144.0) },
 
-      // 0.95: Angling toward Portal VI archway on the right
-      { t: 0.95, pos: new THREE.Vector3(2.2, 2.35, -143.5), look: new THREE.Vector3(8.0, 2.2, -145.0) },
-      // 0.96: Passing THROUGH Portal VI doorway arch at X = +4.0
-      { t: 0.96, pos: new THREE.Vector3(4.4, 2.25, -145.0), look: new THREE.Vector3(15.0, 2.6, -145.0) },
-      // 0.97: Chamber VI Hero View (Corporate Reception - sculptural brass concierge & chevron timber)
-      { t: 0.97, pos: new THREE.Vector3(7.8, 2.25, -145.0), look: new THREE.Vector3(20.0, 3.20, -145.0) },
-      // 0.99: Chamber VI Panoramic Gallery View
-      { t: 0.99, pos: new THREE.Vector3(9.2, 2.15, -145.0), look: new THREE.Vector3(20.0, 3.20, -145.0) },
-      // 1.00: Final gallery destination inside Chamber VI
-      { t: 1.00, pos: new THREE.Vector3(10.5, 2.15, -145.0), look: new THREE.Vector3(20.0, 3.20, -145.0) },
+      // 0.93: Angling toward Portal VI archway on the right
+      { t: 0.93, pos: new THREE.Vector3(2.2, 2.35, -143.5), look: new THREE.Vector3(8.0, 2.2, -145.0) },
+      // 0.935: Passing THROUGH Portal VI doorway arch at X = +4.0
+      { t: 0.935, pos: new THREE.Vector3(4.4, 2.25, -145.0), look: new THREE.Vector3(15.0, 2.6, -145.0) },
+      // 0.94: Chamber VI Hero View (Corporate Reception - sculptural brass concierge & chevron timber)
+      { t: 0.94, pos: new THREE.Vector3(7.8, 2.25, -145.0), look: new THREE.Vector3(20.0, 3.20, -145.0) },
+      // 0.95: Chamber VI Panoramic Gallery View
+      { t: 0.95, pos: new THREE.Vector3(9.2, 2.15, -145.0), look: new THREE.Vector3(20.0, 3.20, -145.0) },
+      // 0.96: Gliding backward through Portal VI doorway into hallway
+      { t: 0.96, pos: new THREE.Vector3(4.0, 2.3, -148.0), look: new THREE.Vector3(0, 2.4, -162.0) },
+      // 0.98: Advancing down central gallery toward Founder's Double Door
+      { t: 0.98, pos: new THREE.Vector3(0, 2.4, -156.0), look: new THREE.Vector3(0, 2.4, -168.5) },
+      // 1.00: Arriving directly in front of the Founder's Atelier Double Door at hallZEnd + 1.5
+      { t: 1.00, pos: new THREE.Vector3(0, 2.35, -162.5), look: new THREE.Vector3(0, 2.45, -168.5) },
     ];
 
     const _trajPos = new THREE.Vector3();
@@ -7394,7 +7583,7 @@ export default function ThreeMansionEngine() {
         chDist: 12.0,
       },
       {
-        heroP: 0.97,
+        heroP: 0.94,
         spotPos: [19.0, 6.6, -145.0] as const,
         spotTarget: [17.0, 2.5, -145.0] as const,
         spotColor: 0xffecd0,
@@ -7403,6 +7592,17 @@ export default function ThreeMansionEngine() {
         chColor: 0xfff4e6,
         chIntensity: 0.80,
         chDist: 10.0,
+      },
+      {
+        heroP: 1.00,
+        spotPos: [0, 6.2, -162.0] as const,
+        spotTarget: [0, 2.5, -168.5] as const,
+        spotColor: 0xffeed2,
+        spotIntensity: 2.2,
+        chPos: [0, 5.4, -165.0] as const,
+        chColor: 0xffecc4,
+        chIntensity: 0.90,
+        chDist: 14.0,
       },
     ];
 
@@ -7887,6 +8087,88 @@ export default function ThreeMansionEngine() {
     triggerOpenDoorRef.current = openDoorSequence;
     triggerSkipDoorRef.current = skipDoorSequence;
 
+    // --- FOUNDER'S ATELIER DOOR CONTROLS ---
+    const openFounderAtelier = () => {
+      if (sceneStateRef.current.doorState !== "opened") return;
+      isFounderOpenRef.current = true;
+      playDoorOpeningGroan();
+      const refs = founderDoorRef.current;
+      if (refs.leftPivot && refs.rightPivot) {
+        gsap.to(refs.leftPivot.rotation, {
+          y: -Math.PI / 1.85,
+          duration: 1.8,
+          ease: "power2.inOut",
+        });
+        gsap.to(refs.rightPivot.rotation, {
+          y: Math.PI / 1.85,
+          duration: 1.8,
+          ease: "power2.inOut",
+        });
+      }
+      if (refs.floorSpillMat) {
+        gsap.to(refs.floorSpillMat, {
+          opacity: 0.85,
+          duration: 1.6,
+          ease: "power2.out",
+        });
+      }
+      if (refs.focalLightSpill) {
+        gsap.to(refs.focalLightSpill, {
+          intensity: 4.8,
+          duration: 1.6,
+          ease: "power2.out",
+        });
+      }
+      if (sceneStateRef.current.currentProgress > 0.95) {
+        gsap.to(sceneStateRef.current, {
+          currentProgress: 1.0,
+          targetProgress: 1.0,
+          duration: 1.5,
+          ease: "power2.out",
+        });
+      }
+      setTimeout(() => {
+        setShowFounderModal(true);
+      }, 750);
+    };
+
+    const closeFounderAtelier = () => {
+      setShowFounderModal(false);
+      const refs = founderDoorRef.current;
+      if (refs.leftPivot && refs.rightPivot) {
+        gsap.to(refs.leftPivot.rotation, {
+          y: 0,
+          duration: 1.5,
+          ease: "power2.inOut",
+        });
+        gsap.to(refs.rightPivot.rotation, {
+          y: 0,
+          duration: 1.5,
+          ease: "power2.inOut",
+        });
+      }
+      if (refs.floorSpillMat) {
+        gsap.to(refs.floorSpillMat, {
+          opacity: 0.25,
+          duration: 1.2,
+          ease: "power2.out",
+        });
+      }
+      if (refs.focalLightSpill) {
+        gsap.to(refs.focalLightSpill, {
+          intensity: 1.6,
+          duration: 1.2,
+          ease: "power2.out",
+        });
+      }
+      isFounderOpenRef.current = false;
+    };
+
+    triggerOpenFounderRef.current = openFounderAtelier;
+    triggerCloseFounderRef.current = closeFounderAtelier;
+    (window as any).__openFounderAtelier = openFounderAtelier;
+    (window as any).__closeFounderAtelier = closeFounderAtelier;
+
     // --- 11. SCROLL CAPTURE & MOMENTUM GLIDE INTERACTION ---
     const handleWheel = (e: WheelEvent) => {
       // If lighting sequence is running and user scrolls, immediately finish lighting sequence and let them move!
@@ -8131,7 +8413,12 @@ export default function ThreeMansionEngine() {
           raycaster.setFromCamera(mouseVec, camera);
           const hits = raycaster.intersectObjects(inspectableMuralMeshes, false);
           if (hits.length > 0) {
-            enterInspectMode(hits[0].object as THREE.Mesh);
+            const hitMesh = hits[0].object as THREE.Mesh;
+            if (hitMesh.userData?.isFounderDoor) {
+              triggerOpenFounderRef.current();
+            } else {
+              enterInspectMode(hitMesh);
+            }
           } else if (inspectStateRef.current.active) {
             // Clicked outside while inspecting -> smoothly return to corridor
             exitInspectMode();
@@ -8148,6 +8435,13 @@ export default function ThreeMansionEngine() {
           }
         }
         return;
+      }
+
+      if (e.key === "Escape") {
+        if (isFounderOpenRef.current) {
+          triggerCloseFounderRef.current();
+          return;
+        }
       }
 
       if (inspectStateRef.current.active || inspectStateRef.current.blend > 0) {
@@ -8443,6 +8737,12 @@ export default function ThreeMansionEngine() {
         }
         if (progressMobileTextRef.current) {
           progressMobileTextRef.current.textContent = `${pct}%`;
+        }
+
+        if (founderCTAButtonRef.current) {
+          const showBtn = p >= 0.96 && !isFounderOpenRef.current;
+          founderCTAButtonRef.current.style.opacity = showBtn ? "1" : "0";
+          founderCTAButtonRef.current.style.pointerEvents = showBtn ? "auto" : "none";
         }
 
         const { pos: targetPos, look: targetLook } = getCameraTrajectory(p);
@@ -8784,7 +9084,7 @@ export default function ThreeMansionEngine() {
       )}
 
       {/* 5. LUXURY HORIZONTAL CHAMBER CONSOLE (DOCKS AT BOTTOM, LEAVING ALL WALLS UNOBSTRUCTED) */}
-      {activeChamber && (
+      {activeChamber && activeChamber.id !== "founder" && (
         <div
           ref={hudRef}
           className={`fixed bottom-14 md:bottom-16 left-1/2 -translate-x-1/2 z-30 w-[95vw] max-w-5xl pointer-events-none transition-all duration-300 ease-out ${
@@ -9294,6 +9594,262 @@ export default function ThreeMansionEngine() {
                 >
                   Close & View in 3D →
                 </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Prompt to Open Founder's Atelier Door */}
+      <div
+        ref={founderCTAButtonRef}
+        className="fixed bottom-24 sm:bottom-28 left-1/2 -translate-x-1/2 z-40 transition-opacity duration-500 opacity-0 pointer-events-none"
+      >
+        <button
+          onClick={() => triggerOpenFounderRef.current()}
+          className="group relative px-6 sm:px-8 py-3.5 rounded-full bg-gradient-to-r from-[#1c1714] via-[#2a221b] to-[#1c1714] border border-[#d4af37]/70 hover:border-[#f5d59a] shadow-[0_0_30px_rgba(212,175,55,0.4)] hover:shadow-[0_0_45px_rgba(245,213,154,0.7)] text-[#f4efe8] transition-all duration-300 flex items-center space-x-3 cursor-pointer"
+        >
+          <span className="w-2 h-2 rounded-full bg-[#d4af37] animate-pulse" />
+          <span className="font-serif tracking-[0.25em] text-xs sm:text-sm uppercase font-semibold text-[#f5d59a]">
+            Enter Founder's Atelier
+          </span>
+          <ChevronRight size={16} className="text-[#d4af37] group-hover:translate-x-1 transition-transform" />
+        </button>
+      </div>
+
+      {/* 8.5 FOUNDER'S ATELIER & ARCHITECTURAL MONOGRAPH MODAL */}
+      {showFounderModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 md:p-8 bg-black/85 backdrop-blur-xl animate-fadeIn overflow-y-auto">
+          {/* Subtle Ambient Golden Embers / Glow in background */}
+          <div
+            className="absolute inset-0 pointer-events-none opacity-40"
+            style={{
+              background:
+                "radial-gradient(ellipse at 50% 40%, rgba(212,175,55,0.22) 0%, rgba(184,151,90,0.08) 45%, rgba(10,8,6,0.95) 80%)",
+            }}
+          />
+
+          <div
+            className="relative w-full max-w-6xl max-h-[92vh] bg-[#161311] border border-[#d4af37]/40 rounded-2xl shadow-[0_0_60px_rgba(212,175,55,0.25),0_30px_90px_rgba(0,0,0,0.9)] overflow-y-auto no-scrollbar flex flex-col my-auto text-[#f5efe6]"
+            onMouseMove={handleCardMouseMove}
+            onMouseLeave={handleCardMouseLeave}
+          >
+            {/* Top Bar with Monogram, Tag, & Close button */}
+            <div className="sticky top-0 z-20 flex items-center justify-between px-5 sm:px-8 py-4 sm:py-5 border-b border-[#d4af37]/25 bg-[#161311]/90 backdrop-blur-md">
+              <div className="flex items-center space-x-3">
+                <span className="w-2 h-2 rounded-full bg-[#d4af37] animate-pulse" />
+                <span className="text-[10px] sm:text-xs font-mono tracking-[0.3em] uppercase text-[#d4af37] font-semibold">
+                  Founder's Atelier • Haute Interior Architecture
+                </span>
+              </div>
+              <button
+                onClick={() => triggerCloseFounderRef.current()}
+                className="p-2 sm:p-2.5 rounded-full border border-white/20 hover:border-[#d4af37] text-white hover:text-[#d4af37] transition-all cursor-pointer bg-white/5 hover:bg-white/10"
+                title="Return to Mansion Tour"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Main Content Grid: Left (Portrait & Plaque) | Right (Monograph & Expertise) */}
+            <div className="p-5 sm:p-8 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+              
+              {/* Left Column (5 Cols): The Client's Portrait with 3D Parallax Tilt */}
+              <div className="lg:col-span-5 flex flex-col items-center">
+                <div
+                  className="relative group cursor-pointer transition-transform duration-200 ease-out select-none"
+                  style={{
+                    transform: `perspective(1000px) rotateX(${cardTilt.rx}deg) rotateY(${cardTilt.ry}deg)`,
+                    transformStyle: "preserve-3d",
+                  }}
+                >
+                  {/* Museum-Grade Ornate Gilded Gold & Brass Frame */}
+                  <div className="relative p-3 sm:p-4 rounded-2xl bg-gradient-to-br from-[#f5d59a] via-[#b8975a] to-[#755928] shadow-[0_25px_60px_rgba(0,0,0,0.9),0_0_40px_rgba(212,175,55,0.3)]">
+                    
+                    {/* Filigree Corner Accents */}
+                    <div className="absolute top-1 left-1 w-4 h-4 border-t-2 border-l-2 border-[#fff2d4] pointer-events-none" />
+                    <div className="absolute top-1 right-1 w-4 h-4 border-t-2 border-r-2 border-[#fff2d4] pointer-events-none" />
+                    <div className="absolute bottom-1 left-1 w-4 h-4 border-b-2 border-l-2 border-[#fff2d4] pointer-events-none" />
+                    <div className="absolute bottom-1 right-1 w-4 h-4 border-b-2 border-r-2 border-[#fff2d4] pointer-events-none" />
+
+                    {/* Dark Inset Velvet/Walnut Bevel */}
+                    <div className="relative p-1.5 sm:p-2 bg-[#120f0d] rounded-xl overflow-hidden">
+                      
+                      {/* Portrait Image (public/gopal.jpeg) */}
+                      <div className="relative overflow-hidden rounded-lg max-w-[320px] sm:max-w-[360px] aspect-[3/4]">
+                        <img
+                          src="/gopal.jpeg"
+                          alt="Gopal Lahoti - Founder & Principal Interior Architect"
+                          className="w-full h-full object-cover object-top filter brightness-[1.02] contrast-[1.04] transition-transform duration-700 group-hover:scale-105"
+                        />
+
+                        {/* Animated Golden Sheen Sweep */}
+                        <div
+                          className="absolute inset-0 pointer-events-none opacity-20 group-hover:opacity-40 transition-opacity"
+                          style={{
+                            background:
+                              "linear-gradient(115deg, transparent 25%, rgba(255,238,200,0.5) 50%, transparent 75%)",
+                            backgroundSize: "200% 200%",
+                            animation: "founderSheen 6s infinite ease-in-out",
+                          }}
+                        />
+
+                        {/* Subtle Vignette Rim */}
+                        <div className="absolute inset-0 pointer-events-none shadow-[inset_0_0_40px_rgba(0,0,0,0.6)]" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Engraved Brushed Brass Museum Plaque */}
+                  <div className="mt-4 w-full p-3 sm:p-4 rounded-lg bg-gradient-to-r from-[#2c241c] via-[#3a3026] to-[#2c241c] border border-[#d4af37]/60 shadow-[0_8px_20px_rgba(0,0,0,0.6)] text-center relative">
+                    {/* Corner Screw Rivets */}
+                    <div className="absolute top-1.5 left-2 w-1.5 h-1.5 rounded-full bg-[#d4af37]/60" />
+                    <div className="absolute top-1.5 right-2 w-1.5 h-1.5 rounded-full bg-[#d4af37]/60" />
+                    <div className="absolute bottom-1.5 left-2 w-1.5 h-1.5 rounded-full bg-[#d4af37]/60" />
+                    <div className="absolute bottom-1.5 right-2 w-1.5 h-1.5 rounded-full bg-[#d4af37]/60" />
+
+                    <h4 className="font-serif text-lg sm:text-xl font-bold tracking-[0.2em] uppercase text-[#f5d59a]">
+                      Gopal Lahoti
+                    </h4>
+                    <p className="text-[10px] sm:text-[11px] font-mono tracking-[0.25em] uppercase text-[#d4af37] mt-0.5 font-medium">
+                      Founder & Principal Interior Architect
+                    </p>
+                    <p className="text-[9px] font-mono tracking-[0.2em] uppercase text-white/50 mt-1">
+                      House of Interiors • Pune · Mumbai · Global
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Column (7 Cols): Monograph & Interior Designing Philosophy */}
+              <div className="lg:col-span-7 flex flex-col justify-center space-y-6">
+                
+                {/* Header Tagline & Vision */}
+                <div>
+                  <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-[#d4af37]/10 border border-[#d4af37]/30 text-[#f5d59a] text-[10px] font-mono tracking-[0.25em] uppercase mb-3">
+                    <Sparkles size={12} className="text-[#d4af37]" />
+                    <span>Architectural Philosophy</span>
+                  </div>
+                  <h3 className="font-serif text-2xl sm:text-3xl md:text-4xl text-[#fdfbf7] uppercase tracking-wide leading-tight">
+                    Sculpting Space Into <span className="text-[#f5d59a]">Timeless Emotion</span>
+                  </h3>
+                  <p className="text-neutral-300 font-light leading-relaxed text-xs sm:text-sm md:text-[15px] mt-3">
+                    Interior architecture is the orchestration of volume, noble materiality, and divine illumination. 
+                    Every residence, sacred mandir, and executive salon we craft is conceived without compromise — 
+                    translating architectural rigor into spaces that breathe serenity, prestige, and timeless permanence.
+                  </p>
+                </div>
+
+                {/* 4 Interior Design Expertise Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                  {/* Card 1: Palatial Residences */}
+                  <div className="p-3.5 sm:p-4 rounded-xl bg-[#201b17] border border-[#d4af37]/20 hover:border-[#d4af37]/60 transition-all group">
+                    <div className="flex items-center space-x-2.5 mb-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#d4af37]" />
+                      <h5 className="font-serif text-sm uppercase tracking-wider text-[#f5d59a] font-semibold">
+                        Bespoke Residences
+                      </h5>
+                    </div>
+                    <p className="text-[11px] sm:text-xs text-neutral-400 font-light leading-relaxed">
+                      Double-height living salons, sculptural floating staircases, and seamless indoor-outdoor sanctuaries tailored for distinguished living.
+                    </p>
+                  </div>
+
+                  {/* Card 2: Sacred Mandirs */}
+                  <div className="p-3.5 sm:p-4 rounded-xl bg-[#201b17] border border-[#d4af37]/20 hover:border-[#d4af37]/60 transition-all group">
+                    <div className="flex items-center space-x-2.5 mb-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#d4af37]" />
+                      <h5 className="font-serif text-sm uppercase tracking-wider text-[#f5d59a] font-semibold">
+                        Sacred Sanctums
+                      </h5>
+                    </div>
+                    <p className="text-[11px] sm:text-xs text-neutral-400 font-light leading-relaxed">
+                      Pristine Makrana white marble sanctums, hand-carved backlit onyx halos, and acoustically resonant meditative prayer spaces.
+                    </p>
+                  </div>
+
+                  {/* Card 3: Executive Suites */}
+                  <div className="p-3.5 sm:p-4 rounded-xl bg-[#201b17] border border-[#d4af37]/20 hover:border-[#d4af37]/60 transition-all group">
+                    <div className="flex items-center space-x-2.5 mb-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#d4af37]" />
+                      <h5 className="font-serif text-sm uppercase tracking-wider text-[#f5d59a] font-semibold">
+                        Executive Boardrooms
+                      </h5>
+                    </div>
+                    <p className="text-[11px] sm:text-xs text-neutral-400 font-light leading-relaxed">
+                      Acoustic fluted walnut paneling, brushed brass concierge suites, and VIP hospitality lounges engineered for visionary leaders.
+                    </p>
+                  </div>
+
+                  {/* Card 4: Global Materiality */}
+                  <div className="p-3.5 sm:p-4 rounded-xl bg-[#201b17] border border-[#d4af37]/20 hover:border-[#d4af37]/60 transition-all group">
+                    <div className="flex items-center space-x-2.5 mb-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#d4af37]" />
+                      <h5 className="font-serif text-sm uppercase tracking-wider text-[#f5d59a] font-semibold">
+                        Turnkey Materiality
+                      </h5>
+                    </div>
+                    <p className="text-[11px] sm:text-xs text-neutral-400 font-light leading-relaxed">
+                      Direct quarry procurement of Italian Statuario & Nero Marquina, artisanal Italian leather, custom joinery, and intelligent circadian lighting.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Milestones / Impact Row */}
+                <div className="grid grid-cols-4 gap-2 sm:gap-3 py-3 px-4 rounded-xl bg-[#1b1714] border border-white/10 text-center">
+                  <div>
+                    <span className="font-serif text-lg sm:text-xl md:text-2xl font-bold text-[#f5d59a] block">
+                      15+
+                    </span>
+                    <span className="text-[9px] sm:text-[10px] font-mono tracking-wider text-white/60 uppercase">
+                      Years Craft
+                    </span>
+                  </div>
+                  <div>
+                    <span className="font-serif text-lg sm:text-xl md:text-2xl font-bold text-[#f5d59a] block">
+                      120+
+                    </span>
+                    <span className="text-[9px] sm:text-[10px] font-mono tracking-wider text-white/60 uppercase">
+                      Estates
+                    </span>
+                  </div>
+                  <div>
+                    <span className="font-serif text-lg sm:text-xl md:text-2xl font-bold text-[#f5d59a] block">
+                      100%
+                    </span>
+                    <span className="text-[9px] sm:text-[10px] font-mono tracking-wider text-white/60 uppercase">
+                      Turnkey
+                    </span>
+                  </div>
+                  <div>
+                    <span className="font-serif text-lg sm:text-xl md:text-2xl font-bold text-[#f5d59a] block">
+                      Global
+                    </span>
+                    <span className="text-[9px] sm:text-[10px] font-mono tracking-wider text-white/60 uppercase">
+                      Presence
+                    </span>
+                  </div>
+                </div>
+
+                {/* Consultation & Return CTAs */}
+                <div className="pt-2 flex flex-wrap items-center gap-3 sm:gap-4">
+                  <a
+                    href="https://wa.me/?text=Hello%20Gopal%20Lahoti%20Team%2C%20I%20would%20like%20to%20schedule%20a%20private%20interior%20design%20consultation."
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 min-w-[200px] px-6 py-3.5 rounded-full bg-gradient-to-r from-[#d4af37] via-[#f5d59a] to-[#d4af37] text-black font-serif tracking-wider text-xs sm:text-sm font-semibold uppercase text-center shadow-[0_0_20px_rgba(212,175,55,0.4)] hover:shadow-[0_0_30px_rgba(245,213,154,0.7)] transition-all cursor-pointer"
+                  >
+                    Schedule Private Consultation
+                  </a>
+
+                  <button
+                    onClick={() => triggerCloseFounderRef.current()}
+                    className="px-6 py-3.5 rounded-full border border-[#d4af37]/40 hover:border-[#f5d59a] text-[#f5efe6] font-serif tracking-wider text-xs sm:text-sm uppercase transition-all bg-white/5 hover:bg-white/10 cursor-pointer"
+                  >
+                    Return to Mansion Tour
+                  </button>
+                </div>
+
               </div>
             </div>
           </div>
