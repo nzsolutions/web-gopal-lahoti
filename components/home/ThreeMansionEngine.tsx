@@ -3463,6 +3463,7 @@ export default function ThreeMansionEngine() {
     const muralGlassGeos: THREE.BufferGeometry[] = [];
     const muralShadowGeos: THREE.BufferGeometry[] = [];
     const corridorMuralMeshes: THREE.Mesh[] = [];
+    const inspectableMuralMeshes: THREE.Mesh[] = [];
 
     const createMonumental2BlockMural = (
       x: number,
@@ -3520,6 +3521,7 @@ export default function ThreeMansionEngine() {
       };
       hallwayGroup.add(canvasMesh);
       corridorMuralMeshes.push(canvasMesh);
+      inspectableMuralMeshes.push(canvasMesh);
 
       // 6. Protective Museum Glass Pane
       appendTransformedGeo(muralGlassGeos, sharedMuralGlassGeo, x + facingDir * 0.082, y, z, 0, facingDir * (Math.PI / 2), 0);
@@ -4699,6 +4701,7 @@ export default function ThreeMansionEngine() {
         transparent: true,
         opacity: 1.0,
         fog: false,
+        side: THREE.DoubleSide,
       });
       const canvasMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(artW, artH),
@@ -4797,6 +4800,36 @@ export default function ThreeMansionEngine() {
         canvasMat,
         plaqueMesh,
       };
+    };
+
+    // Helper: Register chamber side wall or feature artwork for click-to-inspect rotation
+    const registerInspectableChamberArt = (
+      art: { canvasMesh: THREE.Mesh; group: THREE.Group },
+      chamberProgress: number,
+      title: string,
+      side: string,
+      camPos: THREE.Vector3,
+      camLook: THREE.Vector3
+    ) => {
+      const uData = {
+        isInspectableMural: true,
+        isChamberMural: true,
+        chamberProgress,
+        title,
+        side,
+        targetCamPos: camPos,
+        targetCamLook: camLook,
+      };
+      art.canvasMesh.userData = uData;
+      inspectableMuralMeshes.push(art.canvasMesh);
+
+      // Also register framing meshes so clicking anywhere on frame or mat triggers inspect
+      art.group.traverse((child) => {
+        if (child instanceof THREE.Mesh && child !== art.canvasMesh) {
+          child.userData = uData;
+          inspectableMuralMeshes.push(child);
+        }
+      });
     };
 
     // --- HIGH-PERFORMANCE UNIFIED DYNAMIC CHAMBER LIGHTING POOL ---
@@ -5970,6 +6003,16 @@ export default function ThreeMansionEngine() {
       roomGroup.add(ch1HeroArt.group);
       heroArtRefs.current["grand"] = ch1HeroArt;
 
+      // Register Back Wall Hero Artwork for inspect
+      registerInspectableChamberArt(
+        ch1HeroArt,
+        0.15,
+        "The Grand Living Sanctuary",
+        "Chamber I • Feature Centerpiece Wall",
+        new THREE.Vector3(-13.0, 3.45, -20.0),
+        new THREE.Vector3(-20.8, 3.45, -20.0)
+      );
+
       // Flanking heavy textured curtains on left & right
       const curtainMat = new THREE.MeshStandardMaterial({
         color: 0x8a8279,
@@ -5981,34 +6024,43 @@ export default function ThreeMansionEngine() {
       curtainRight.position.set(backX + 0.22, roomH / 2, roomD / 2 - 0.9);
       roomGroup.add(curtainLeft, curtainRight);
 
-      // Side Wall 1 (Z = -roomD/2): Limestone wall exhibiting 2 monumental fine art project works
+      // Side Wall 1 (Z = -roomD/2): Limestone wall exhibiting 1 single full monumental fine art centerpiece
       const sideWall1 = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomH), wallMat);
       sideWall1.position.set(0, roomH / 2, -roomD / 2);
 
-      // Artwork 2 (Side Wall 1 Left): The Horizon Dining Pavilion (Monumental 5.8m x 3.8m)
-      const ch1ArtDining = createFramedArtMesh(texCh1Dining, 5.8, 3.8, 0.09, true);
-      ch1ArtDining.group.position.set(-3.5, 3.60, -roomD / 2 + 0.08);
+      // Single Full Artwork 2 (Side Wall 1): The Horizon Dining Pavilion (Monumental 11.8m x 5.4m)
+      const ch1ArtDining = createFramedArtMesh(texCh1Dining, 11.8, 5.4, 0.10, true, 0.12);
+      ch1ArtDining.group.position.set(0, 3.50, -roomD / 2 + 0.08);
+      roomGroup.add(sideWall1, ch1ArtDining.group);
 
-      // Artwork 3 (Side Wall 1 Right): The Family Media Parlour (Monumental 5.8m x 3.8m)
-      const ch1ArtParlour = createFramedArtMesh(texCh1Parlour, 5.8, 3.8, 0.09, true);
-      ch1ArtParlour.group.position.set(3.5, 3.60, -roomD / 2 + 0.08);
-      roomGroup.add(sideWall1, ch1ArtDining.group, ch1ArtParlour.group);
+      registerInspectableChamberArt(
+        ch1ArtDining,
+        0.15,
+        "The Horizon Dining Pavilion",
+        "Chamber I • North Gallery Wall",
+        new THREE.Vector3(xDoor - roomW / 2, 3.45, zCenter - 0.2),
+        new THREE.Vector3(xDoor - roomW / 2, 3.45, zCenter - roomD / 2)
+      );
 
-      // Side Wall 2 (Z = +roomD/2): Fluted honey oak wall exhibiting 2 monumental fine art project works
+      // Side Wall 2 (Z = +roomD/2): Fluted honey oak wall exhibiting 1 single full monumental fine art centerpiece
       const sideWall2 = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomH), flutedOakMat);
       sideWall2.position.set(0, roomH / 2, roomD / 2);
       sideWall2.rotation.y = Math.PI;
 
-      // Artwork 4 (Side Wall 2 Left): The Atelier Floral Lounge (Monumental 5.8m x 3.8m)
-      const ch1ArtLounge = createFramedArtMesh(texCh1Lounge, 5.8, 3.8, 0.09, true);
-      ch1ArtLounge.group.position.set(-3.5, 3.60, roomD / 2 - 0.08);
+      // Single Full Artwork 3 (Side Wall 2): The Atelier Floral Lounge (Monumental 11.8m x 5.4m)
+      const ch1ArtLounge = createFramedArtMesh(texCh1Lounge, 11.8, 5.4, 0.10, true, 0.12);
+      ch1ArtLounge.group.position.set(0, 3.50, roomD / 2 - 0.08);
       ch1ArtLounge.group.rotation.y = Math.PI;
+      roomGroup.add(sideWall2, ch1ArtLounge.group);
 
-      // Artwork 5 (Side Wall 2 Right): The Master Entertainment Wall (Monumental 5.8m x 3.8m)
-      const ch1ArtMedia = createFramedArtMesh(texCh1Media, 5.8, 3.8, 0.09, true);
-      ch1ArtMedia.group.position.set(3.5, 3.60, roomD / 2 - 0.08);
-      ch1ArtMedia.group.rotation.y = Math.PI;
-      roomGroup.add(sideWall2, ch1ArtLounge.group, ch1ArtMedia.group);
+      registerInspectableChamberArt(
+        ch1ArtLounge,
+        0.15,
+        "The Atelier Floral Lounge",
+        "Chamber I • South Gallery Wall",
+        new THREE.Vector3(xDoor - roomW / 2, 3.45, zCenter + 0.2),
+        new THREE.Vector3(xDoor - roomW / 2, 3.45, zCenter + roomD / 2)
+      );
 
       // 5. Ambient Dust Motes Drifting in Frustum across Open Gallery Floor
       const dGeo = new THREE.BufferGeometry();
@@ -6054,9 +6106,6 @@ export default function ThreeMansionEngine() {
       // Sculptural Matte Ceramic Vase with Botanical Branches on Coffee Table (Flanking right)
       buildSculpturalCeramicVase(ch1TableGroup, 0, 0.42, 0.65, darkCeramicMat, true);
 
-      // Monumental Arched Gilded Statement Mirror on Side Wall 1
-      buildStatementMirror(roomGroup, 0, 3.4, -roomD / 2 + 0.08, 1.5, 2.4, 0, "arched");
-
       hallwayGroup.add(roomGroup);
       return roomGroup;
     };
@@ -6090,34 +6139,53 @@ export default function ThreeMansionEngine() {
       roomGroup.add(ch2HeroArt.group);
       heroArtRefs.current["versace"] = ch2HeroArt;
 
-      // Side Wall 1 (Z = -roomD/2): Oak paneling exhibiting 2 monumental fine art master suite works
+      // Register Back Wall Hero Artwork for inspect
+      registerInspectableChamberArt(
+        ch2HeroArt,
+        0.32,
+        "The Master Retreat Centerpiece",
+        "Chamber II • Feature Centerpiece Wall",
+        new THREE.Vector3(13.0, 3.45, -45.0),
+        new THREE.Vector3(20.8, 3.45, -45.0)
+      );
+
+      // Side Wall 1 (Z = -roomD/2): Oak paneling exhibiting 1 single full monumental fine art centerpiece
       const sideWall1 = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomH), flutedOakMat);
       sideWall1.position.set(0, roomH / 2, -roomD / 2);
 
-      // Artwork 2 (Side Wall 1 Left): The Horizon Master Bed Suite (Monumental 5.8m x 3.8m)
-      const ch2ArtBed1 = createFramedArtMesh(texCh2Bed1, 5.8, 3.8, 0.09, true);
-      ch2ArtBed1.group.position.set(-3.5, 3.60, -roomD / 2 + 0.08);
+      // Single Full Artwork 2 (Side Wall 1): The Horizon Master Bed Suite (Monumental 11.8m x 5.4m)
+      const ch2ArtBed1 = createFramedArtMesh(texCh2Bed1, 11.8, 5.4, 0.10, true, 0.12);
+      ch2ArtBed1.group.position.set(0, 3.50, -roomD / 2 + 0.08);
+      roomGroup.add(sideWall1, ch2ArtBed1.group);
 
-      // Artwork 3 (Side Wall 1 Right): The Haute Couture Vanity Mirror (Monumental 5.8m x 3.8m)
-      const ch2ArtVanity = createFramedArtMesh(texCh2Vanity, 5.8, 3.8, 0.09, true);
-      ch2ArtVanity.group.position.set(3.5, 3.60, -roomD / 2 + 0.08);
-      roomGroup.add(sideWall1, ch2ArtBed1.group, ch2ArtVanity.group);
+      registerInspectableChamberArt(
+        ch2ArtBed1,
+        0.32,
+        "The Horizon Master Bed Suite",
+        "Chamber II • North Gallery Wall",
+        new THREE.Vector3(xDoor + roomW / 2, 3.45, zCenter - 0.2),
+        new THREE.Vector3(xDoor + roomW / 2, 3.45, zCenter - roomD / 2)
+      );
 
-      // Side Wall 2 (Z = +roomD/2): Limestone wall exhibiting 2 monumental fine art master suite works
+      // Side Wall 2 (Z = +roomD/2): Limestone wall exhibiting 1 single full monumental fine art centerpiece
       const sideWall2 = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomH), wallMat);
       sideWall2.position.set(0, roomH / 2, roomD / 2);
       sideWall2.rotation.y = Math.PI;
 
-      // Artwork 4 (Side Wall 2 Left): The Emerald Accent Master Suite (Monumental 5.8m x 3.8m)
-      const ch2ArtEmerald = createFramedArtMesh(texCh2Emerald, 5.8, 3.8, 0.09, true);
-      ch2ArtEmerald.group.position.set(-3.5, 3.60, roomD / 2 - 0.08);
+      // Single Full Artwork 3 (Side Wall 2): The Emerald Accent Master Suite (Monumental 11.8m x 5.4m)
+      const ch2ArtEmerald = createFramedArtMesh(texCh2Emerald, 11.8, 5.4, 0.10, true, 0.12);
+      ch2ArtEmerald.group.position.set(0, 3.50, roomD / 2 - 0.08);
       ch2ArtEmerald.group.rotation.y = Math.PI;
+      roomGroup.add(sideWall2, ch2ArtEmerald.group);
 
-      // Artwork 5 (Side Wall 2 Right): The Linear Headboard Atelier (Monumental 5.8m x 3.8m)
-      const ch2ArtLinear = createFramedArtMesh(texCh2Linear, 5.8, 3.8, 0.09, true);
-      ch2ArtLinear.group.position.set(3.5, 3.60, roomD / 2 - 0.08);
-      ch2ArtLinear.group.rotation.y = Math.PI;
-      roomGroup.add(sideWall2, ch2ArtEmerald.group, ch2ArtLinear.group);
+      registerInspectableChamberArt(
+        ch2ArtEmerald,
+        0.32,
+        "The Emerald Accent Master Suite",
+        "Chamber II • South Gallery Wall",
+        new THREE.Vector3(xDoor + roomW / 2, 3.45, zCenter + 0.2),
+        new THREE.Vector3(xDoor + roomW / 2, 3.45, zCenter + roomD / 2)
+      );
 
       // Micro-Dust Motes Floating across Open Gallery Space
       const vDustGeo = new THREE.BufferGeometry();
@@ -6176,9 +6244,6 @@ export default function ThreeMansionEngine() {
       // Luxury Perfume Flacons & Jewelry Tray on Credenza (Flanking right)
       buildPerfumeTray(ch2CredenzaGroup, 0, 0.84, 0.65);
 
-      // Ornate Versace-Style Mirror on Side Wall 1
-      buildStatementMirror(roomGroup, 0, 3.4, -roomD / 2 + 0.08, 1.4, 2.3, 0, "versace");
-
       hallwayGroup.add(roomGroup);
       return roomGroup;
     };
@@ -6217,36 +6282,55 @@ export default function ThreeMansionEngine() {
       roomGroup.add(ch3HeroArt.group);
       heroArtRefs.current["sacred"] = ch3HeroArt;
 
+      // Register Back Wall Hero Artwork for inspect
+      registerInspectableChamberArt(
+        ch3HeroArt,
+        0.49,
+        "Authentic Mandir Altar with Gayatri Mantra",
+        "Chamber III • Feature Altar Wall",
+        new THREE.Vector3(-13.0, 3.45, -70.0),
+        new THREE.Vector3(-20.8, 3.45, -70.0)
+      );
+
       // 2. RIGHT FEATURE WALL (Z = -roomD/2 = -8.0m):
-      // Full monumental gallery wall exhibiting 2 framed 4K Mandir artworks
+      // Full monumental gallery wall exhibiting 1 single 4K Mandir fine art centerpiece
       const sideWall1 = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomH), sanctumPlasterMat);
       sideWall1.position.set(0, roomH / 2, -roomD / 2);
 
-      // Artwork 2 (Side Wall 1 Left): Handcrafted Wooden Temple Sanctuary (Monumental 5.8m x 3.8m)
-      const ch3ArtRight1 = createFramedArtMesh(texCh3Stone, 5.8, 3.8, 0.09, true);
-      ch3ArtRight1.group.position.set(-3.5, 3.60, -roomD / 2 + 0.08);
+      // Single Full Artwork 2 (Side Wall 1): Handcrafted Wooden Temple Sanctuary (Monumental 11.8m x 5.4m)
+      const ch3ArtRight = createFramedArtMesh(texCh3Stone, 11.8, 5.4, 0.10, true, 0.12);
+      ch3ArtRight.group.position.set(0, 3.50, -roomD / 2 + 0.08);
+      roomGroup.add(sideWall1, ch3ArtRight.group);
 
-      // Artwork 3 (Side Wall 1 Right): Sacred Altar & Temple Bells (Monumental 5.8m x 3.8m)
-      const ch3ArtRight2 = createFramedArtMesh(texCh3Courtyard, 5.8, 3.8, 0.09, true);
-      ch3ArtRight2.group.position.set(3.5, 3.60, -roomD / 2 + 0.08);
-      roomGroup.add(sideWall1, ch3ArtRight1.group, ch3ArtRight2.group);
+      registerInspectableChamberArt(
+        ch3ArtRight,
+        0.49,
+        "Handcrafted Wooden Temple Sanctuary",
+        "Chamber III • North Gallery Wall",
+        new THREE.Vector3(xDoor - roomW / 2, 3.45, zCenter - 0.2),
+        new THREE.Vector3(xDoor - roomW / 2, 3.45, zCenter - roomD / 2)
+      );
 
       // 3. LEFT FEATURE WALL (Z = +roomD/2 = +8.0m):
-      // Full monumental gallery wall exhibiting 2 framed 4K Mandir artworks
+      // Full monumental gallery wall exhibiting 1 single 4K Mandir fine art centerpiece
       const sideWall2 = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomH), sanctumPlasterMat);
       sideWall2.position.set(0, roomH / 2, roomD / 2);
       sideWall2.rotation.y = Math.PI;
 
-      // Artwork 4 (Side Wall 2 Left): Intricate Teakwood Temple Jali (Monumental 5.8m x 3.8m)
-      const ch3ArtLeft1 = createFramedArtMesh(texCh3Foyer, 5.8, 3.8, 0.09, true);
-      ch3ArtLeft1.group.position.set(-3.5, 3.60, roomD / 2 - 0.08);
-      ch3ArtLeft1.group.rotation.y = Math.PI;
+      // Single Full Artwork 3 (Side Wall 2): Intricate Teakwood Temple Jali (Monumental 11.8m x 5.4m)
+      const ch3ArtLeft = createFramedArtMesh(texCh3Foyer, 11.8, 5.4, 0.10, true, 0.12);
+      ch3ArtLeft.group.position.set(0, 3.50, roomD / 2 - 0.08);
+      ch3ArtLeft.group.rotation.y = Math.PI;
+      roomGroup.add(sideWall2, ch3ArtLeft.group);
 
-      // Artwork 5 (Side Wall 2 Right): Heritage Teakwood Mandir (Monumental 5.8m x 3.8m)
-      const ch3ArtLeft2 = createFramedArtMesh(texCh3Portal, 5.8, 3.8, 0.09, true);
-      ch3ArtLeft2.group.position.set(3.5, 3.60, roomD / 2 - 0.08);
-      ch3ArtLeft2.group.rotation.y = Math.PI;
-      roomGroup.add(sideWall2, ch3ArtLeft1.group, ch3ArtLeft2.group);
+      registerInspectableChamberArt(
+        ch3ArtLeft,
+        0.49,
+        "Intricate Teakwood Temple Jali",
+        "Chamber III • South Gallery Wall",
+        new THREE.Vector3(xDoor - roomW / 2, 3.45, zCenter + 0.2),
+        new THREE.Vector3(xDoor - roomW / 2, 3.45, zCenter + roomD / 2)
+      );
 
       // Ceiling Coffers Downlights
       const sanctumDownlightMat = new THREE.MeshStandardMaterial({
@@ -6401,34 +6485,53 @@ export default function ThreeMansionEngine() {
       roomGroup.add(ch4HeroArt.group);
       heroArtRefs.current["corporate"] = ch4HeroArt;
 
-      // Side Wall 1 (Z = -roomD/2): Exhibiting 2 monumental fine art commercial works
+      // Register Back Wall Hero Artwork for inspect
+      registerInspectableChamberArt(
+        ch4HeroArt,
+        0.66,
+        "Executive Boardroom Centerpiece",
+        "Chamber IV • Feature Centerpiece Wall",
+        new THREE.Vector3(13.0, 3.45, -95.0),
+        new THREE.Vector3(20.8, 3.45, -95.0)
+      );
+
+      // Side Wall 1 (Z = -roomD/2): Exhibiting 1 single full monumental fine art centerpiece
       const sideWall1 = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomH), wallMat);
       sideWall1.position.set(0, roomH / 2, -roomD / 2);
 
-      // Artwork 2 (Side Wall 1 Left): The Sky Lounge Pavilion (Monumental 5.8m x 3.8m)
-      const ch4ArtSkyLounge = createFramedArtMesh(texCh4SkyLounge, 5.8, 3.8, 0.09, true);
-      ch4ArtSkyLounge.group.position.set(-3.5, 3.60, -roomD / 2 + 0.08);
+      // Single Full Artwork 2 (Side Wall 1): The Sky Lounge Pavilion (Monumental 11.8m x 5.4m)
+      const ch4ArtSkyLounge = createFramedArtMesh(texCh4SkyLounge, 11.8, 5.4, 0.10, true, 0.12);
+      ch4ArtSkyLounge.group.position.set(0, 3.50, -roomD / 2 + 0.08);
+      roomGroup.add(sideWall1, ch4ArtSkyLounge.group);
 
-      // Artwork 3 (Side Wall 1 Right): The Executive Dining Suite (Monumental 5.8m x 3.8m)
-      const ch4ArtDining = createFramedArtMesh(texCh4Dining, 5.8, 3.8, 0.09, true);
-      ch4ArtDining.group.position.set(3.5, 3.60, -roomD / 2 + 0.08);
-      roomGroup.add(sideWall1, ch4ArtSkyLounge.group, ch4ArtDining.group);
+      registerInspectableChamberArt(
+        ch4ArtSkyLounge,
+        0.66,
+        "The Sky Lounge Pavilion",
+        "Chamber IV • North Gallery Wall",
+        new THREE.Vector3(xDoor + roomW / 2, 3.45, zCenter - 0.2),
+        new THREE.Vector3(xDoor + roomW / 2, 3.45, zCenter - roomD / 2)
+      );
 
-      // Side Wall 2 (Z = +roomD/2): Exhibiting 2 monumental fine art commercial works
+      // Side Wall 2 (Z = +roomD/2): Exhibiting 1 single full monumental fine art centerpiece
       const sideWall2 = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomH), wallMat);
       sideWall2.position.set(0, roomH / 2, roomD / 2);
       sideWall2.rotation.y = Math.PI;
 
-      // Artwork 4 (Side Wall 2 Left): The VIP Executive Salon (Monumental 5.8m x 3.8m)
-      const ch4ArtVip = createFramedArtMesh(texCh4Vip, 5.8, 3.8, 0.09, true);
-      ch4ArtVip.group.position.set(-3.5, 3.60, roomD / 2 - 0.08);
+      // Single Full Artwork 3 (Side Wall 2): The VIP Executive Salon (Monumental 11.8m x 5.4m)
+      const ch4ArtVip = createFramedArtMesh(texCh4Vip, 11.8, 5.4, 0.10, true, 0.12);
+      ch4ArtVip.group.position.set(0, 3.50, roomD / 2 - 0.08);
       ch4ArtVip.group.rotation.y = Math.PI;
+      roomGroup.add(sideWall2, ch4ArtVip.group);
 
-      // Artwork 5 (Side Wall 2 Right): The Skyline Terrace Lounge (Monumental 5.8m x 3.8m)
-      const ch4ArtTerrace = createFramedArtMesh(texCh4Terrace, 5.8, 3.8, 0.09, true);
-      ch4ArtTerrace.group.position.set(3.5, 3.60, roomD / 2 - 0.08);
-      ch4ArtTerrace.group.rotation.y = Math.PI;
-      roomGroup.add(sideWall2, ch4ArtVip.group, ch4ArtTerrace.group);
+      registerInspectableChamberArt(
+        ch4ArtVip,
+        0.66,
+        "The VIP Executive Salon",
+        "Chamber IV • South Gallery Wall",
+        new THREE.Vector3(xDoor + roomW / 2, 3.45, zCenter + 0.2),
+        new THREE.Vector3(xDoor + roomW / 2, 3.45, zCenter + roomD / 2)
+      );
 
       // 6. STATEMENT CHANDELIER OVERHEAD & CURATED ARTIFACTS
       // Sleek Linear Crystal / Brass-and-Glass Chandelier overhead
@@ -6451,9 +6554,6 @@ export default function ThreeMansionEngine() {
 
       // Curated Leather Blotter, Brass Armillary Globe, and Marble Bookends
       buildExecutiveDeskDecor(execDeskGroup, 0, 0.84, 0);
-
-      // Framed International Award / Certificate Credential Wall Triptych on Side Wall 1
-      buildAwardWallTriptych(roomGroup, 0, 3.4, -roomD / 2 + 0.08, 0);
 
       hallwayGroup.add(roomGroup);
       return roomGroup;
@@ -6497,34 +6597,53 @@ export default function ThreeMansionEngine() {
       roomGroup.add(ch5HeroArt.group);
       heroArtRefs.current["royal_living"] = ch5HeroArt;
 
-      // Side Wall 1 (Z = -roomD/2): Exhibiting 2 monumental fine art living room works
+      // Register Back Wall Hero Artwork for inspect
+      registerInspectableChamberArt(
+        ch5HeroArt,
+        0.83,
+        "Royal Salon Living Wall",
+        "Chamber V • Feature Centerpiece Wall",
+        new THREE.Vector3(-13.0, 3.45, -120.0),
+        new THREE.Vector3(-20.8, 3.45, -120.0)
+      );
+
+      // Side Wall 1 (Z = -roomD/2): Exhibiting 1 single full monumental fine art centerpiece
       const sideWall1 = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomH), wallMat);
       sideWall1.position.set(0, roomH / 2, -roomD / 2);
 
-      // Artwork 2 (Side Wall 1 Left): The Velvet Cocktail Lounge (Monumental 5.8m x 3.8m)
-      const ch5ArtLounge = createFramedArtMesh(texCh5Lounge, 5.8, 3.8, 0.09, true);
-      ch5ArtLounge.group.position.set(-3.5, 3.60, -roomD / 2 + 0.08);
+      // Single Full Artwork 2 (Side Wall 1): The Velvet Cocktail Lounge (Monumental 11.8m x 5.4m)
+      const ch5ArtLounge = createFramedArtMesh(texCh5Lounge, 11.8, 5.4, 0.10, true, 0.12);
+      ch5ArtLounge.group.position.set(0, 3.50, -roomD / 2 + 0.08);
+      roomGroup.add(sideWall1, ch5ArtLounge.group);
 
-      // Artwork 3 (Side Wall 1 Right): The Cantilever Staircase Atrium (Monumental 5.8m x 3.8m)
-      const ch5ArtStaircase = createFramedArtMesh(texCh5Staircase, 5.8, 3.8, 0.09, true);
-      ch5ArtStaircase.group.position.set(3.5, 3.60, -roomD / 2 + 0.08);
-      roomGroup.add(sideWall1, ch5ArtLounge.group, ch5ArtStaircase.group);
+      registerInspectableChamberArt(
+        ch5ArtLounge,
+        0.83,
+        "The Velvet Cocktail Lounge",
+        "Chamber V • North Gallery Wall",
+        new THREE.Vector3(xDoor - roomW / 2, 3.45, zCenter - 0.2),
+        new THREE.Vector3(xDoor - roomW / 2, 3.45, zCenter - roomD / 2)
+      );
 
-      // Side Wall 2 (Z = +roomD/2): Exhibiting 2 monumental fine art living room works
+      // Side Wall 2 (Z = +roomD/2): Exhibiting 1 single full monumental fine art centerpiece
       const sideWall2 = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomH), flutedOakMat);
       sideWall2.position.set(0, roomH / 2, roomD / 2);
       sideWall2.rotation.y = Math.PI;
 
-      // Artwork 4 (Side Wall 2 Left): The Minimalist Media Salon (Monumental 5.8m x 3.8m)
-      const ch5ArtMinimalist = createFramedArtMesh(texCh5Minimalist, 5.8, 3.8, 0.09, true);
-      ch5ArtMinimalist.group.position.set(-3.5, 3.60, roomD / 2 - 0.08);
+      // Single Full Artwork 3 (Side Wall 2): The Minimalist Media Salon (Monumental 11.8m x 5.4m)
+      const ch5ArtMinimalist = createFramedArtMesh(texCh5Minimalist, 11.8, 5.4, 0.10, true, 0.12);
+      ch5ArtMinimalist.group.position.set(0, 3.50, roomD / 2 - 0.08);
       ch5ArtMinimalist.group.rotation.y = Math.PI;
+      roomGroup.add(sideWall2, ch5ArtMinimalist.group);
 
-      // Artwork 5 (Side Wall 2 Right): The Royal Velvet Fireside (Monumental 5.8m x 3.8m)
-      const ch5ArtVelvet = createFramedArtMesh(texCh5Velvet, 5.8, 3.8, 0.09, true);
-      ch5ArtVelvet.group.position.set(3.5, 3.60, roomD / 2 - 0.08);
-      ch5ArtVelvet.group.rotation.y = Math.PI;
-      roomGroup.add(sideWall2, ch5ArtMinimalist.group, ch5ArtVelvet.group);
+      registerInspectableChamberArt(
+        ch5ArtMinimalist,
+        0.83,
+        "The Minimalist Media Salon",
+        "Chamber V • South Gallery Wall",
+        new THREE.Vector3(xDoor - roomW / 2, 3.45, zCenter + 0.2),
+        new THREE.Vector3(xDoor - roomW / 2, 3.45, zCenter + roomD / 2)
+      );
 
       // 6. STATEMENT CHANDELIER OVERHEAD & CURATED ARTIFACTS
       // Monumental 3.2m 4-Tier Royal Cascade Chandelier (The grandest of all six rooms)
@@ -6558,9 +6677,6 @@ export default function ThreeMansionEngine() {
 
       // Curated Imperial Cobalt & Gold Porcelain Urn, 5-Arm Candelabra, and Ceremonial Shield
       buildRoyalSalonDecor(royalConsoleGroup, 0, 0.86, 0);
-
-      // Monumental Gilded Rococo Mirror on Side Wall 1
-      buildStatementMirror(roomGroup, 0, 3.4, -roomD / 2 + 0.08, 1.6, 2.6, 0, "baroque");
 
       hallwayGroup.add(roomGroup);
       return roomGroup;
@@ -6599,34 +6715,53 @@ export default function ThreeMansionEngine() {
       roomGroup.add(ch6HeroArt.group);
       heroArtRefs.current["corporate_lobby"] = ch6HeroArt;
 
-      // Side Wall 1 (Z = -roomD/2): Exhibiting 2 monumental corporate reception works
+      // Register Back Wall Hero Artwork for inspect
+      registerInspectableChamberArt(
+        ch6HeroArt,
+        0.97,
+        "Laxmi Brass Concierge Desk",
+        "Chamber VI • Feature Centerpiece Wall",
+        new THREE.Vector3(13.0, 3.45, -145.0),
+        new THREE.Vector3(20.8, 3.45, -145.0)
+      );
+
+      // Side Wall 1 (Z = -roomD/2): Exhibiting 1 single full monumental fine art centerpiece
       const sideWall1 = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomH), wallMat);
       sideWall1.position.set(0, roomH / 2, -roomD / 2);
 
-      // Artwork 2 (Side Wall 1 Left): The Chevron Timber Executive Foyer (Monumental 5.8m x 3.8m)
-      const ch6ArtChevron = createFramedArtMesh(texCh6Chevron, 5.8, 3.8, 0.09, true);
-      ch6ArtChevron.group.position.set(-3.5, 3.60, -roomD / 2 + 0.08);
+      // Single Full Artwork 2 (Side Wall 1): The Chevron Timber Executive Foyer (Monumental 11.8m x 5.4m)
+      const ch6ArtChevron = createFramedArtMesh(texCh6Chevron, 11.8, 5.4, 0.10, true, 0.12);
+      ch6ArtChevron.group.position.set(0, 3.50, -roomD / 2 + 0.08);
+      roomGroup.add(sideWall1, ch6ArtChevron.group);
 
-      // Artwork 3 (Side Wall 1 Right): The Executive Waiting Lounge (Monumental 5.8m x 3.8m)
-      const ch6ArtFoyer = createFramedArtMesh(texCh6Foyer, 5.8, 3.8, 0.09, true);
-      ch6ArtFoyer.group.position.set(3.5, 3.60, -roomD / 2 + 0.08);
-      roomGroup.add(sideWall1, ch6ArtChevron.group, ch6ArtFoyer.group);
+      registerInspectableChamberArt(
+        ch6ArtChevron,
+        0.97,
+        "The Chevron Timber Executive Foyer",
+        "Chamber VI • North Gallery Wall",
+        new THREE.Vector3(xDoor + roomW / 2, 3.45, zCenter - 0.2),
+        new THREE.Vector3(xDoor + roomW / 2, 3.45, zCenter - roomD / 2)
+      );
 
-      // Side Wall 2 (Z = +roomD/2): Exhibiting 2 monumental corporate reception works
+      // Side Wall 2 (Z = +roomD/2): Exhibiting 1 single full monumental fine art centerpiece
       const sideWall2 = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomH), wallMat);
       sideWall2.position.set(0, roomH / 2, roomD / 2);
       sideWall2.rotation.y = Math.PI;
 
-      // Artwork 4 (Side Wall 2 Left): The Entrance Glass Partition Lobby (Monumental 5.8m x 3.8m)
-      const ch6ArtLobby = createFramedArtMesh(texCh6Lobby, 5.8, 3.8, 0.09, true);
-      ch6ArtLobby.group.position.set(-3.5, 3.60, roomD / 2 - 0.08);
+      // Single Full Artwork 3 (Side Wall 2): The Entrance Glass Partition Lobby (Monumental 11.8m x 5.4m)
+      const ch6ArtLobby = createFramedArtMesh(texCh6Lobby, 11.8, 5.4, 0.10, true, 0.12);
+      ch6ArtLobby.group.position.set(0, 3.50, roomD / 2 - 0.08);
       ch6ArtLobby.group.rotation.y = Math.PI;
+      roomGroup.add(sideWall2, ch6ArtLobby.group);
 
-      // Artwork 5 (Side Wall 2 Right): The Global Operations Executive Suite (Monumental 5.8m x 3.8m)
-      const ch6ArtWorkstation = createFramedArtMesh(texCh6Workstation, 5.8, 3.8, 0.09, true);
-      ch6ArtWorkstation.group.position.set(3.5, 3.60, roomD / 2 - 0.08);
-      ch6ArtWorkstation.group.rotation.y = Math.PI;
-      roomGroup.add(sideWall2, ch6ArtLobby.group, ch6ArtWorkstation.group);
+      registerInspectableChamberArt(
+        ch6ArtLobby,
+        0.97,
+        "The Entrance Glass Partition Lobby",
+        "Chamber VI • South Gallery Wall",
+        new THREE.Vector3(xDoor + roomW / 2, 3.45, zCenter + 0.2),
+        new THREE.Vector3(xDoor + roomW / 2, 3.45, zCenter + roomD / 2)
+      );
 
       // 6. STATEMENT CHANDELIER OVERHEAD & CURATED ARTIFACTS
       // Modern Sculptural Orbital Pendant Chandelier overhead
@@ -6801,11 +6936,42 @@ export default function ThreeMansionEngine() {
 
     const enterInspectMode = (mesh: THREE.Mesh) => {
       const data = mesh.userData;
-      if (!data || !data.isCorridorMural) return;
+      if (!data || (!data.isCorridorMural && !data.isChamberMural)) return;
 
       const inspect = inspectStateRef.current;
-      if (inspect.active && inspect.muralMesh === mesh) {
+      if (inspect.active && (inspect.muralMesh === mesh || (data.title && inspect.title === data.title))) {
         exitInspectMode();
+        return;
+      }
+
+      if (data.isChamberMural) {
+        if (typeof data.chamberProgress === "number") {
+          sceneStateRef.current.currentProgress = data.chamberProgress;
+          sceneStateRef.current.targetProgress = data.chamberProgress;
+          inspect.lastInspectProgress = data.chamberProgress;
+        }
+
+        const mTitle = data.title || "Curated Interior Masterpiece";
+        const mSide = data.side || "Chamber Gallery Wall";
+
+        inspect.active = true;
+        inspect.muralMesh = mesh;
+        inspect.title = mTitle;
+        inspect.side = mSide;
+        inspect.targetPos.copy(data.targetCamPos);
+        inspect.targetLook.copy(data.targetCamLook);
+
+        setInspectedCorridorMural({
+          title: mTitle,
+          side: mSide,
+        });
+
+        if (inspect.tween) inspect.tween.kill();
+        inspect.tween = gsap.to(inspect, {
+          blend: 1,
+          duration: 1.15,
+          ease: "power2.inOut",
+        });
         return;
       }
 
@@ -7687,7 +7853,7 @@ export default function ThreeMansionEngine() {
           const hy = -((e.clientY - rect.top) / rect.height) * 2 + 1;
           mouseVec.set(hx, hy);
           raycaster.setFromCamera(mouseVec, camera);
-          const hoverHits = raycaster.intersectObjects(corridorMuralMeshes, false);
+          const hoverHits = raycaster.intersectObjects(inspectableMuralMeshes, false);
           if (hoverHits.length > 0) {
             mountRef.current.style.cursor = "pointer";
           } else {
@@ -7746,7 +7912,7 @@ export default function ThreeMansionEngine() {
           const cy = -((e.clientY - rect.top) / rect.height) * 2 + 1;
           mouseVec.set(cx, cy);
           raycaster.setFromCamera(mouseVec, camera);
-          const hits = raycaster.intersectObjects(corridorMuralMeshes, false);
+          const hits = raycaster.intersectObjects(inspectableMuralMeshes, false);
           if (hits.length > 0) {
             enterInspectMode(hits[0].object as THREE.Mesh);
           } else if (inspectStateRef.current.active) {
@@ -7891,14 +8057,34 @@ export default function ThreeMansionEngine() {
     (window as any).__inspectCorridorMural = (idx: number) => {
       if (corridorMuralMeshes[idx]) enterInspectMode(corridorMuralMeshes[idx]);
     };
+    (window as any).__inspectChamberArtwork = (query: string) => {
+      const match = inspectableMuralMeshes.find(
+        (m) =>
+          m.userData?.isChamberMural &&
+          (m.userData.title?.toLowerCase().includes(query.toLowerCase()) ||
+            m.userData.side?.toLowerCase().includes(query.toLowerCase()))
+      );
+      if (match) {
+        enterInspectMode(match);
+        return true;
+      }
+      return false;
+    };
     (window as any).__exitInspectMode = () => exitInspectMode();
     (window as any).__getInspectState = () => ({
       active: inspectStateRef.current.active,
       blend: inspectStateRef.current.blend,
       title: inspectStateRef.current.title,
       side: inspectStateRef.current.side,
-      muralCount: corridorMuralMeshes.length,
+      muralCount: inspectableMuralMeshes.length,
     });
+    (window as any).__getInspectableMurals = () =>
+      inspectableMuralMeshes.map((m) => ({
+        isChamber: !!m.userData?.isChamberMural,
+        isCorridor: !!m.userData?.isCorridorMural,
+        title: m.userData?.title,
+        side: m.userData?.side,
+      }));
 
     const handleResize = () => {
       if (!mountRef.current) return;
@@ -8177,9 +8363,11 @@ export default function ThreeMansionEngine() {
         }
 
         if (hudRef.current) {
-          hudRef.current.style.opacity = `${opacity}`;
-          hudRef.current.style.transform = `translate3d(0, ${(1 - opacity) * 30}px, 0)`;
-          hudRef.current.style.pointerEvents = opacity > 0.1 ? "auto" : "none";
+          const inspectBlend = inspectStateRef.current.blend;
+          const hudOpacity = opacity * Math.max(0, 1 - inspectBlend * 1.5);
+          hudRef.current.style.opacity = `${hudOpacity}`;
+          hudRef.current.style.transform = `translate3d(0, ${(1 - hudOpacity) * 30}px, 0)`;
+          hudRef.current.style.pointerEvents = hudOpacity > 0.1 ? "auto" : "none";
         }
       }
       // Direct high-performance WebGL hardware render (0 compositor overhead, 60+ FPS lock)
@@ -8216,6 +8404,8 @@ export default function ThreeMansionEngine() {
       delete (window as any).__setMansionProgress;
       delete (window as any).__switchChamberArtwork;
       delete (window as any).__inspectCorridorMural;
+      delete (window as any).__inspectChamberArtwork;
+      delete (window as any).__getInspectableMurals;
       delete (window as any).__exitInspectMode;
       delete (window as any).__getInspectState;
       delete (window as any).__debugRenderer;
@@ -8380,7 +8570,9 @@ export default function ThreeMansionEngine() {
       {activeChamber && (
         <div
           ref={hudRef}
-          className="absolute left-4 right-4 md:left-16 md:right-auto top-16 md:top-24 z-30 max-w-none md:max-w-lg pointer-events-none transition-all duration-300 ease-out"
+          className={`absolute left-4 right-4 md:left-16 md:right-auto top-16 md:top-24 z-30 max-w-none md:max-w-lg pointer-events-none transition-all duration-300 ease-out ${
+            inspectedCorridorMural ? "opacity-0 pointer-events-none -translate-y-4" : ""
+          }`}
           style={{
             opacity: 0,
             transform: "translate3d(0, 30px, 0)",
@@ -8516,7 +8708,9 @@ export default function ThreeMansionEngine() {
           <div className="flex items-center space-x-3 sm:space-x-4 px-4 py-2 sm:px-6 sm:py-3 rounded-full bg-[#181412]/92 backdrop-blur-md border border-[#b8975a]/60 shadow-[0_12px_40px_rgba(0,0,0,0.6)] text-white">
             <div className="flex flex-col items-start min-w-0 pr-1">
               <span className="text-[8px] sm:text-[9px] uppercase font-mono tracking-[0.28em] text-[#b8975a] font-semibold">
-                Corridor Gallery • {inspectedCorridorMural.side}
+                {inspectedCorridorMural.side.includes("Chamber")
+                  ? inspectedCorridorMural.side
+                  : `Corridor Gallery • ${inspectedCorridorMural.side}`}
               </span>
               <span className="text-xs sm:text-sm font-serif tracking-[0.05em] text-neutral-100 truncate max-w-[180px] sm:max-w-xs md:max-w-sm">
                 {inspectedCorridorMural.title}
