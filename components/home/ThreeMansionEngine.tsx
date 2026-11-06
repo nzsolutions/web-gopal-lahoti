@@ -4359,7 +4359,7 @@ export default function ThreeMansionEngine() {
     }
     const hangingSignsList: HangingSignEntry[] = [];
 
-    // Helper: Procedural high-resolution canvas texture for hanging chamber entrance nameplate
+    // Helper: Procedural high-resolution canvas texture for hanging chamber entrance nameplate (Light Luxury Alabaster & Gilded Brass)
     const createChamberSignTexture = (
       roman: string,
       name: string,
@@ -4376,253 +4376,164 @@ export default function ThreeMansionEngine() {
       const w = 1536;
       const h = 640;
 
-      // 1. Luxury thematic background
-      let bgGrad: CanvasGradient;
+      // 1. Luxury Warm Light Alabaster / Calacatta Gold / Cream Pearl Background
+      let bgGrad: CanvasGradient = ctx.createLinearGradient(0, 0, w, h);
       if (theme === "grand") {
-        // Deep walnut & smoked caramel timber with warm amber tones
-        bgGrad = ctx.createLinearGradient(0, 0, w, h);
-        bgGrad.addColorStop(0, "#100c08");
-        bgGrad.addColorStop(0.25, "#1e1610");
-        bgGrad.addColorStop(0.5, "#150f0a");
-        bgGrad.addColorStop(0.75, "#221812");
-        bgGrad.addColorStop(1, "#0e0a07");
+        // Warm Calacatta Gold Alabaster
+        bgGrad.addColorStop(0, "#fffefb");
+        bgGrad.addColorStop(0.25, "#fbf6ec");
+        bgGrad.addColorStop(0.65, "#f5edd9");
+        bgGrad.addColorStop(1, "#ebdcc4");
       } else if (theme === "versace") {
-        // High-gloss midnight Nero Marquina onyx lacquer
-        bgGrad = ctx.createLinearGradient(0, 0, w, h);
-        bgGrad.addColorStop(0, "#080606");
-        bgGrad.addColorStop(0.35, "#141111");
-        bgGrad.addColorStop(0.65, "#181414");
-        bgGrad.addColorStop(1, "#060505");
+        // Polished Pearl Onyx / Silk Cream
+        bgGrad.addColorStop(0, "#ffffff");
+        bgGrad.addColorStop(0.3, "#f8f5ee");
+        bgGrad.addColorStop(0.7, "#eee6d7");
+        bgGrad.addColorStop(1, "#e2d6c2");
       } else if (theme === "sacred") {
-        // Handcrafted aromatic teakwood / sandalwood with warm temple amber glow
-        bgGrad = ctx.createLinearGradient(0, 0, w, h);
-        bgGrad.addColorStop(0, "#140c06");
-        bgGrad.addColorStop(0.3, "#26170d");
-        bgGrad.addColorStop(0.7, "#1e120a");
-        bgGrad.addColorStop(1, "#110904");
+        // Pristine Makrana White Marble & Sandalwood Ivory
+        bgGrad.addColorStop(0, "#fffdf8");
+        bgGrad.addColorStop(0.25, "#faf3e6");
+        bgGrad.addColorStop(0.65, "#f4e8d2");
+        bgGrad.addColorStop(1, "#e9d5b7");
       } else if (theme === "executive") {
-        // Precision architectural brushed champagne bronze
-        bgGrad = ctx.createLinearGradient(0, 0, w, h);
-        bgGrad.addColorStop(0, "#1c1610");
-        bgGrad.addColorStop(0.3, "#2e241a");
-        bgGrad.addColorStop(0.7, "#241c14");
-        bgGrad.addColorStop(1, "#18120c");
+        // Architectural Champagne Parchment
+        bgGrad.addColorStop(0, "#fefcf9");
+        bgGrad.addColorStop(0.3, "#f6f1e8");
+        bgGrad.addColorStop(0.7, "#ebe1d2");
+        bgGrad.addColorStop(1, "#ded2c0");
       } else if (theme === "royal") {
-        // Imperial burgundy-toned burnished bronze
-        bgGrad = ctx.createLinearGradient(0, 0, w, h);
-        bgGrad.addColorStop(0, "#150709");
-        bgGrad.addColorStop(0.3, "#280f14");
-        bgGrad.addColorStop(0.7, "#1d0a0e");
-        bgGrad.addColorStop(1, "#120507");
+        // Imperial French Cream & Rose-Gold Ivory
+        bgGrad.addColorStop(0, "#fffbf9");
+        bgGrad.addColorStop(0.3, "#fbf0eb");
+        bgGrad.addColorStop(0.7, "#f2ded6");
+        bgGrad.addColorStop(1, "#e5ccc2");
       } else {
-        // Contemporary satin brass with smoked chevron oak
-        bgGrad = ctx.createLinearGradient(0, 0, w, h);
-        bgGrad.addColorStop(0, "#0f0f12");
-        bgGrad.addColorStop(0.3, "#1c1c22");
-        bgGrad.addColorStop(0.7, "#16161b");
-        bgGrad.addColorStop(1, "#0c0c0e");
+        // Modernist Polished Alabaster & Pearl
+        bgGrad.addColorStop(0, "#fefeff");
+        bgGrad.addColorStop(0.3, "#f6f6f9");
+        bgGrad.addColorStop(0.7, "#eaeaf0");
+        bgGrad.addColorStop(1, "#dcdce5");
       }
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, w, h);
 
-      // Fine organic grain wisps & luxury metallic brush
-      ctx.strokeStyle = "rgba(229, 195, 140, 0.045)";
+      // Fine organic marble veins & silk brush texture
+      ctx.strokeStyle = "rgba(184, 151, 90, 0.07)";
       for (let i = 0; i < 45; i++) {
         ctx.beginPath();
-        ctx.lineWidth = 1 + Math.random() * 2;
+        ctx.lineWidth = 1 + Math.random() * 2.5;
         const y = Math.random() * h;
         ctx.moveTo(0, y);
-        ctx.bezierCurveTo(w * 0.3, y + Math.random() * 30 - 15, w * 0.7, y + Math.random() * 30 - 15, w, y);
+        ctx.bezierCurveTo(w * 0.35, y + Math.random() * 30 - 15, w * 0.65, y + Math.random() * 30 - 15, w, y);
         ctx.stroke();
       }
 
-      // Outer gilded filigree border
+      // Outer Gilded Brass Beveled Border
       ctx.strokeStyle = "#c59b48";
-      ctx.lineWidth = 8;
-      ctx.strokeRect(20, 20, w - 40, h - 40);
+      ctx.lineWidth = 12;
+      ctx.strokeRect(18, 18, w - 36, h - 36);
 
-      // Inner gold inlay rule
-      ctx.strokeStyle = "#e5c38c";
-      ctx.lineWidth = 2.5;
+      // Inner Stepped Gold Inlay Line
+      ctx.strokeStyle = "#b88a38";
+      ctx.lineWidth = 3.5;
       ctx.strokeRect(34, 34, w - 68, h - 68);
 
-      // 4 Corner Rosettes
+      // Corner Rosette Bosses
       const corners = [[34, 34], [w - 34, 34], [34, h - 34], [w - 34, h - 34]];
-      corners.forEach(([cBossX, cBossY]) => {
-        ctx.fillStyle = "#e5c38c";
+      corners.forEach(([cx, cy]) => {
+        ctx.fillStyle = "#d4af37";
         ctx.beginPath();
-        ctx.arc(cBossX, cBossY, 8, 0, Math.PI * 2);
+        ctx.arc(cx, cy, 11, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = "#b8975a";
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#7a5c20";
+        ctx.lineWidth = 2.5;
         ctx.stroke();
       });
 
-      // 1. Chapter Label: CHAMBER I
+      // 1. Top Chapter Badge Ribbon
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.font = "600 32px 'Cinzel', 'Playfair Display', 'Georgia', serif";
-      ctx.fillStyle = "#e5c38c";
-      const chapterStr = `◆   C H A M B E R   ${roman}   ◆`;
-      ctx.fillText(chapterStr, w / 2, 95);
 
-      // Gold divider rule
-      ctx.strokeStyle = "#b8975a";
-      ctx.lineWidth = 1.5;
+      const pillW = 460;
+      const pillH = 48;
+      const pillX = (w - pillW) / 2;
+      const pillY = 60;
+      
+      ctx.fillStyle = "rgba(212, 175, 55, 0.18)";
       ctx.beginPath();
-      ctx.moveTo(w / 2 - 220, 140);
-      ctx.lineTo(w / 2 - 35, 140);
-      ctx.moveTo(w / 2 + 35, 140);
-      ctx.lineTo(w / 2 + 220, 140);
+      ctx.roundRect(pillX, pillY, pillW, pillH, 24);
+      ctx.fill();
+      ctx.strokeStyle = "#c59b48";
+      ctx.lineWidth = 2;
       ctx.stroke();
 
-      ctx.fillStyle = "#e5c38c";
+      ctx.font = "bold 28px 'Cinzel', 'Playfair Display', serif";
+      ctx.fillStyle = "#3e2f14";
+      ctx.fillText(`◆   C H A M B E R   ${roman}   ◆`, w / 2, pillY + pillH / 2);
+
+      // 2. HERO ROOM NAME (COMMANDING, BOLD, ULTRA-VISIBLE)
+      const fontSize = name.length > 17 ? 96 : 116;
+      ctx.font = `bold ${fontSize}px 'Cinzel', 'Playfair Display', 'Georgia', serif`;
+
+      // Crisp subtle depth shadow
+      ctx.fillStyle = "rgba(18, 15, 13, 0.20)";
+      ctx.fillText(name, w / 2 + 3, 233);
+      
+      // Deep obsidian charcoal fill (maximum contrast on light alabaster)
+      ctx.fillStyle = "#120e0a";
+      ctx.fillText(name, w / 2, 230);
+
+      // Divider line
+      ctx.strokeStyle = "#b88a38";
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.moveTo(w / 2, 133);
-      ctx.lineTo(w / 2 + 8, 140);
-      ctx.lineTo(w / 2, 147);
-      ctx.lineTo(w / 2 - 8, 140);
+      ctx.moveTo(w / 2 - 340, 318);
+      ctx.lineTo(w / 2 - 45, 318);
+      ctx.moveTo(w / 2 + 45, 318);
+      ctx.lineTo(w / 2 + 340, 318);
+      ctx.stroke();
+
+      // Central Diamond Boss
+      ctx.fillStyle = "#c59b48";
+      ctx.beginPath();
+      ctx.moveTo(w / 2, 309);
+      ctx.lineTo(w / 2 + 9, 318);
+      ctx.lineTo(w / 2, 327);
+      ctx.lineTo(w / 2 - 9, 318);
       ctx.closePath();
       ctx.fill();
 
-      // 2. HERO ROOM NAME (DOMINANT ELEMENT)
-      const fontSize = name.length > 17 ? 70 : 82;
-      ctx.font = `bold ${fontSize}px 'Cinzel', 'Playfair Display', 'Georgia', serif`;
-      ctx.fillStyle = "rgba(0, 0, 0, 0.95)";
-      ctx.fillText(name, w / 2 + 3, 248);
-
-      const textGrad = ctx.createLinearGradient(0, 200, 0, 290);
-      textGrad.addColorStop(0, "#ffffff");
-      textGrad.addColorStop(0.2, "#fff1d0");
-      textGrad.addColorStop(0.55, "#e5c38c");
-      textGrad.addColorStop(0.85, "#b8975a");
-      textGrad.addColorStop(1, "#8c6b32");
-      ctx.fillStyle = textGrad;
-      ctx.fillText(name, w / 2, 245);
-
-      // 3. Ornate Engraved Compass-Style Directional Arrow
+      // 3. Directional Arrow Pill Badge (Ultra-readable, bold contrast)
+      const cy = 415;
       const cx = w / 2;
-      const cy = 390;
+      const arrowPillW = 600;
+      const arrowPillH = 82;
+      
+      // Obsidian badge with gold border
+      ctx.fillStyle = "#18120e";
+      ctx.beginPath();
+      ctx.roundRect((w - arrowPillW) / 2, cy - arrowPillH / 2, arrowPillW, arrowPillH, 41);
+      ctx.fill();
+      ctx.strokeStyle = "#e5c38c";
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
 
-      if (arrowDir === "crest") {
-        // Heritage Monogram Crest for back face
-        ctx.strokeStyle = "#b8975a";
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 32, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.font = "bold 36px 'Cinzel', serif";
-        ctx.fillStyle = "#e5c38c";
-        ctx.fillText("G L", cx, cy + 2);
+      // Arrow & Directional Text
+      ctx.font = "bold 38px 'Cinzel', 'Playfair Display', serif";
+      ctx.fillStyle = "#fff1d4";
+      if (arrowDir === "left") {
+        ctx.fillText("◄   ROOM ENTRANCE", cx, cy);
+      } else if (arrowDir === "right") {
+        ctx.fillText("ROOM ENTRANCE   ►", cx, cy);
       } else {
-        // Outer compass ring
-        ctx.strokeStyle = "#b8975a";
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 26, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.strokeStyle = "#e5c38c";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 21, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // 4 Faceted Cardinal Points of Compass Rose Star
-        for (let i = 0; i < 4; i++) {
-          const ang = (i * Math.PI) / 2;
-          const angNext = ang + Math.PI / 4;
-          // Light facet
-          ctx.fillStyle = "#fff0d0";
-          ctx.beginPath();
-          ctx.moveTo(cx, cy);
-          ctx.lineTo(cx + Math.cos(ang) * 24, cy + Math.sin(ang) * 24);
-          ctx.lineTo(cx + Math.cos(angNext) * 8, cy + Math.sin(angNext) * 8);
-          ctx.closePath();
-          ctx.fill();
-          // Dark facet
-          ctx.fillStyle = "#b8975a";
-          ctx.beginPath();
-          ctx.moveTo(cx, cy);
-          ctx.lineTo(cx + Math.cos(angNext) * 8, cy + Math.sin(angNext) * 8);
-          ctx.lineTo(cx + Math.cos(ang + Math.PI / 2) * 24, cy + Math.sin(ang + Math.PI / 2) * 24);
-          ctx.closePath();
-          ctx.fill();
-        }
-
-        // Center jewel
-        ctx.fillStyle = "#fff5df";
-        ctx.beginPath();
-        ctx.arc(cx, cy, 4, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Tapered gilded needle & arrow pointing INTO the room
-        ctx.strokeStyle = "#e5c38c";
-        ctx.lineWidth = 4.5;
-
-        if (arrowDir === "left") {
-          // Left needle extending towards the room entrance on the left!
-          ctx.beginPath();
-          ctx.moveTo(cx - 26, cy);
-          ctx.lineTo(cx - 180, cy);
-          ctx.moveTo(cx + 26, cy);
-          ctx.lineTo(cx + 140, cy);
-          ctx.stroke();
-
-          // Barbed gilded spearhead pointing LEFT into room
-          ctx.fillStyle = "#e5c38c";
-          ctx.beginPath();
-          ctx.moveTo(cx - 210, cy);
-          ctx.lineTo(cx - 172, cy - 20);
-          ctx.lineTo(cx - 180, cy);
-          ctx.lineTo(cx - 172, cy + 20);
-          ctx.closePath();
-          ctx.fill();
-
-          // Swallowtail feather fletching on right
-          ctx.fillStyle = "#b8975a";
-          ctx.beginPath();
-          ctx.moveTo(cx + 140, cy);
-          ctx.lineTo(cx + 168, cy - 14);
-          ctx.lineTo(cx + 156, cy);
-          ctx.lineTo(cx + 168, cy + 14);
-          ctx.closePath();
-          ctx.fill();
-        } else {
-          // Right needle extending towards the room entrance on the right!
-          ctx.beginPath();
-          ctx.moveTo(cx + 26, cy);
-          ctx.lineTo(cx + 180, cy);
-          ctx.moveTo(cx - 26, cy);
-          ctx.lineTo(cx - 140, cy);
-          ctx.stroke();
-
-          // Barbed gilded spearhead pointing RIGHT into room
-          ctx.fillStyle = "#e5c38c";
-          ctx.beginPath();
-          ctx.moveTo(cx + 210, cy);
-          ctx.lineTo(cx + 172, cy - 20);
-          ctx.lineTo(cx + 180, cy);
-          ctx.lineTo(cx + 172, cy + 20);
-          ctx.closePath();
-          ctx.fill();
-
-          // Swallowtail feather fletching on left
-          ctx.fillStyle = "#b8975a";
-          ctx.beginPath();
-          ctx.moveTo(cx - 140, cy);
-          ctx.lineTo(cx - 168, cy - 14);
-          ctx.lineTo(cx - 156, cy);
-          ctx.lineTo(cx - 168, cy + 14);
-          ctx.closePath();
-          ctx.fill();
-        }
+        ctx.fillText("✦   GOPAL LAHOTI ATELIER   ✦", cx, cy);
       }
 
-      // 4. Subtitle
-      ctx.font = "500 24px 'Cinzel', 'Playfair Display', 'Georgia', serif";
-      ctx.fillStyle = "#c9a961";
-      ctx.fillText(`✦   ${subtitle}   ✦`, w / 2, 530);
+      // 4. Subtitle / Architecture Descriptor
+      ctx.font = "600 28px 'Cinzel', 'Playfair Display', serif";
+      ctx.fillStyle = "#54401c";
+      ctx.fillText(`✦   ${subtitle}   ✦`, w / 2, 545);
 
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -4810,8 +4721,8 @@ export default function ThreeMansionEngine() {
       const mountY = 5.25; // Flush under the archway lintel soffit
       bracketGroup.position.set(bracketX, mountY, 0);
 
-      const boardW = p.boardW * 1.15; // 1.85m to 2.05m wide
-      const boardH = p.boardH * 1.12; // 0.65m high
+      const boardW = p.boardW * 1.30; // 2.20m to 2.35m wide (commanding and prominent)
+      const boardH = p.boardH * 1.28; // 0.74m to 0.80m high
       const boardD = 0.055;
       const rodLength = boardW * 0.88;
       const chainSpacing = boardW * 0.55;
@@ -4882,8 +4793,8 @@ export default function ThreeMansionEngine() {
       bracketGroup.add(lampGlow);
 
       // Dedicated Warm Accent Point Light washing the plaque with luxury museum illumination
-      const signAccentLight = new THREE.PointLight(0xffe2b0, 2.6, 4.5, 2);
-      signAccentLight.position.set(0, -0.28, 0.12);
+      const signAccentLight = new THREE.PointLight(0xfff2dc, 3.4, 5.5, 2);
+      signAccentLight.position.set(0, -0.28, 0.18);
       bracketGroup.add(signAccentLight);
 
       archGroup.add(bracketGroup);
@@ -4893,10 +4804,10 @@ export default function ThreeMansionEngine() {
       const signPivot = new THREE.Group();
       signPivot.position.set(bracketX, mountY - 0.32, 0);
 
-      // Subtle angle toward oncoming hallway guests (+Z direction)
-      // Left chamber (+0.28 rad): turns face slightly toward hallway center (+X)
-      // Right chamber (-0.28 rad): turns face slightly toward hallway center (-X)
-      const initialRotY = p.dir === -1 ? 0.28 : -0.28;
+      // Angle toward oncoming hallway guests (+Z direction)
+      // Left chamber (+0.32 rad): turns face toward hallway center (+X)
+      // Right chamber (-0.32 rad): turns face toward hallway center (-X)
+      const initialRotY = p.dir === -1 ? 0.32 : -0.32;
       signPivot.rotation.y = initialRotY;
 
       const chainDrop = 0.45; // Clear 0.45m of open air between bracket and plaque!
@@ -5000,33 +4911,38 @@ export default function ThreeMansionEngine() {
         signPivot.add(boss);
       });
 
-      // 5. Recessed Inner Display Panel with Compass Arrow pointing INTO room
-      // Left chamber (p.dir === -1): arrowDir = "left" (points to -X, straight INTO left room)
-      // Right chamber (p.dir === 1): arrowDir = "right" (points to +X, straight INTO right room)
-      const arrowDir = p.dir === -1 ? "left" : "right";
-      const frontTex = createChamberSignTexture(p.roman, p.name, p.subtitle, p.theme, arrowDir);
-      const backTex = createChamberSignTexture(p.roman, p.name, p.subtitle, p.theme, "crest");
+      // 5. Recessed Inner Display Panel with Directional Arrow pointing INTO room from both sides!
+      // Left chamber (p.dir === -1): front face arrow points LEFT into room, back face arrow points RIGHT into room
+      // Right chamber (p.dir === 1): front face arrow points RIGHT into room, back face arrow points LEFT into room
+      const arrowDirFront = p.dir === -1 ? "left" : "right";
+      const arrowDirBack = p.dir === -1 ? "right" : "left";
+      const frontTex = createChamberSignTexture(p.roman, p.name, p.subtitle, p.theme, arrowDirFront);
+      const backTex = createChamberSignTexture(p.roman, p.name, p.subtitle, p.theme, arrowDirBack);
+      frontTex.anisotropy = 16;
+      backTex.anisotropy = 16;
+      frontTex.generateMipmaps = true;
+      backTex.generateMipmaps = true;
 
       const boardSideMat = new THREE.MeshStandardMaterial({
-        color: p.theme === "versace" ? 0x121212 : 0x221810,
-        roughness: 0.35,
-        metalness: 0.30,
+        color: 0xd4af37, // Polished Gilded Gold Outer Frame Edge
+        roughness: 0.22,
+        metalness: 0.88,
       });
       const frontMat = new THREE.MeshStandardMaterial({
         map: frontTex,
-        emissive: 0xffedd2,
+        emissive: 0xfff6eb,
         emissiveMap: frontTex,
-        emissiveIntensity: 0.55,
-        roughness: 0.25,
-        metalness: 0.32,
+        emissiveIntensity: 0.48,
+        roughness: 0.18,
+        metalness: 0.08,
       });
       const backMat = new THREE.MeshStandardMaterial({
         map: backTex,
-        emissive: 0xffedd2,
+        emissive: 0xfff6eb,
         emissiveMap: backTex,
-        emissiveIntensity: 0.55,
-        roughness: 0.25,
-        metalness: 0.32,
+        emissiveIntensity: 0.48,
+        roughness: 0.18,
+        metalness: 0.08,
       });
 
       // BoxGeometry material indices: [0: +X, 1: -X, 2: +Y, 3: -Y, 4: +Z (Front), 5: -Z (Back)]
