@@ -2516,94 +2516,116 @@ export default function ThreeMansionEngine() {
 
     const createPlaqueTexture = () => {
       const canvas = document.createElement("canvas");
-      canvas.width = 1024;
-      canvas.height = 256;
+      canvas.width = 1536;
+      canvas.height = 384;
       const ctx = canvas.getContext("2d");
       if (!ctx) return new THREE.CanvasTexture(canvas);
 
-      // Deep brushed patinated bronze gradient background
-      const grad = ctx.createLinearGradient(0, 0, 1024, 256);
-      grad.addColorStop(0, "#191410");
-      grad.addColorStop(0.3, "#271f18");
-      grad.addColorStop(0.7, "#221a14");
-      grad.addColorStop(1, "#16120e");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 1024, 256);
+      const w = 1536;
+      const h = 384;
 
-      // Fine brushed metallic horizontal brush streaks
-      ctx.fillStyle = "rgba(212, 175, 55, 0.04)";
-      for (let i = 0; i < 45; i++) {
-        ctx.fillRect(0, Math.random() * 256, 1024, 1 + Math.random() * 2);
+      // 1. Radiant Calacatta Alabaster & Silk Ivory Gradient Background
+      const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+      bgGrad.addColorStop(0, "#ffffff");
+      bgGrad.addColorStop(0.2, "#fbf7ee");
+      bgGrad.addColorStop(0.5, "#f5eee0");
+      bgGrad.addColorStop(0.8, "#ebdcc4");
+      bgGrad.addColorStop(1, "#dfcfb6");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Fine golden silk brush streaks
+      ctx.fillStyle = "rgba(212, 175, 55, 0.05)";
+      for (let i = 0; i < 40; i++) {
+        ctx.fillRect(0, Math.random() * h, w, 1 + Math.random() * 2);
       }
 
       // Outer Gilded Filigree Border
       ctx.strokeStyle = "#c59b48";
-      ctx.lineWidth = 6;
-      ctx.strokeRect(12, 12, 1000, 232);
+      ctx.lineWidth = 14;
+      ctx.strokeRect(14, 14, w - 28, h - 28);
 
-      // Inner Gold Inlay Line
-      ctx.strokeStyle = "#e5c38c";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(22, 22, 980, 212);
+      // Inner Stepped Gold Inlay Line
+      ctx.strokeStyle = "#b88a38";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(34, 34, w - 68, h - 68);
 
       // Corner Rosette Accents
-      ctx.fillStyle = "#e5c38c";
-      [[22, 22], [1002, 22], [22, 234], [1002, 234]].forEach(([cx, cy]) => {
+      const corners = [
+        [34, 34],
+        [w - 34, 34],
+        [34, h - 34],
+        [w - 34, h - 34],
+      ];
+      corners.forEach(([cx, cy]) => {
+        ctx.fillStyle = "#d4af37";
         ctx.beginPath();
-        ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+        ctx.arc(cx, cy, 12, 0, Math.PI * 2);
         ctx.fill();
+        ctx.strokeStyle = "#7a5c20";
+        ctx.lineWidth = 3;
+        ctx.stroke();
       });
 
-      // Typography 1: "GOPAL LAHOTI"
+      // 1. Top Chapter Badge Ribbon
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.font = "bold 56px 'Cinzel', 'Playfair Display', 'Georgia', serif";
 
-      // Chiseled drop shadow
-      ctx.fillStyle = "rgba(0, 0, 0, 0.88)";
-      ctx.fillText("G O P A L   L A H O T I", 514, 104);
-
-      // Gilded leaf fill
-      const textGrad = ctx.createLinearGradient(0, 70, 0, 138);
-      textGrad.addColorStop(0, "#fff5d9");
-      textGrad.addColorStop(0.4, "#e5c38c");
-      textGrad.addColorStop(0.8, "#b8975a");
-      textGrad.addColorStop(1, "#8a6c35");
-      ctx.fillStyle = textGrad;
-      ctx.fillText("G O P A L   L A H O T I", 512, 102);
-
-      // Center Dividing Gold Diamond Rule
-      ctx.strokeStyle = "#b8975a";
-      ctx.lineWidth = 1.5;
+      const pillW = 620;
+      const pillH = 50;
+      const pillX = (w - pillW) / 2;
+      const pillY = 48;
+      ctx.fillStyle = "rgba(212, 175, 55, 0.22)";
       ctx.beginPath();
-      ctx.moveTo(330, 146);
-      ctx.lineTo(465, 146);
-      ctx.moveTo(559, 146);
-      ctx.lineTo(694, 146);
+      ctx.roundRect(pillX, pillY, pillW, pillH, 25);
+      ctx.fill();
+      ctx.strokeStyle = "#c59b48";
+      ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      ctx.fillStyle = "#e5c38c";
+      ctx.font = "bold 26px 'Cinzel', 'Playfair Display', serif";
+      ctx.fillStyle = "#3e2f14";
+      ctx.fillText("◆   H O U S E   O F   I N T E R I O R S   ◆", w / 2, pillY + pillH / 2);
+
+      // 2. HERO TITLE: "G O P A L   L A H O T I" (COMMANDING, BOLD, ULTRA-VISIBLE)
+      ctx.font = "bold 88px 'Cinzel', 'Playfair Display', 'Georgia', serif";
+
+      // Chiseled drop shadow
+      ctx.fillStyle = "rgba(18, 14, 10, 0.22)";
+      ctx.fillText("G O P A L   L A H O T I", w / 2 + 3, 177);
+
+      // Deep obsidian charcoal fill (maximum contrast on light alabaster)
+      ctx.fillStyle = "#120e0a";
+      ctx.fillText("G O P A L   L A H O T I", w / 2, 174);
+
+      // 3. Center Dividing Gold Diamond Rule
+      ctx.strokeStyle = "#b88a38";
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(512, 141);
-      ctx.lineTo(517, 146);
-      ctx.lineTo(512, 151);
-      ctx.lineTo(507, 146);
+      ctx.moveTo(w / 2 - 460, 246);
+      ctx.lineTo(w / 2 - 50, 246);
+      ctx.moveTo(w / 2 + 50, 246);
+      ctx.lineTo(w / 2 + 460, 246);
+      ctx.stroke();
+
+      ctx.fillStyle = "#c59b48";
+      ctx.beginPath();
+      ctx.moveTo(w / 2, 236);
+      ctx.lineTo(w / 2 + 10, 246);
+      ctx.lineTo(w / 2, 256);
+      ctx.lineTo(w / 2 - 10, 246);
       ctx.closePath();
       ctx.fill();
 
-      // Typography 2: "HOUSE OF INTERIORS"
-      ctx.font = "600 23px 'Cinzel', 'Playfair Display', 'Georgia', serif";
-      ctx.fillStyle = "rgba(0, 0, 0, 0.75)";
-      ctx.fillText("H O U S E   O F   I N T E R I O R S", 513, 183);
-
-      const subGrad = ctx.createLinearGradient(0, 170, 0, 198);
-      subGrad.addColorStop(0, "#f4ede3");
-      subGrad.addColorStop(1, "#c9a961");
-      ctx.fillStyle = subGrad;
-      ctx.fillText("H O U S E   O F   I N T E R I O R S", 512, 182);
+      // 4. Subtitle Discipline
+      ctx.font = "bold 32px 'Cinzel', 'Playfair Display', serif";
+      ctx.fillStyle = "#54401c";
+      ctx.fillText("✦   P R I N C I P A L   I N T E R I O R   A R C H I T E C T   ✦", w / 2, 308);
 
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 16;
+      tex.generateMipmaps = true;
       return tex;
     };
 
@@ -2669,12 +2691,15 @@ export default function ThreeMansionEngine() {
       );
       keystone.position.set(0, 5.80, 0.20);
 
-      // 2. GOPAL LAHOTI — HOUSE OF INTERIORS Architectural Bronze Plaque with Drop Shadow
+      // 2. GOPAL LAHOTI — HOUSE OF INTERIORS Architectural Plaque with Radiant Emissive Illumination
       const plaqueTex = createPlaqueTexture();
       const plaqueMat = new THREE.MeshStandardMaterial({
         map: plaqueTex,
-        roughness: 0.28,
-        metalness: 0.55,
+        emissive: 0xfff6eb,
+        emissiveMap: plaqueTex,
+        emissiveIntensity: 0.52,
+        roughness: 0.18,
+        metalness: 0.12,
         fog: false,
       });
       const plaqueMesh = new THREE.Mesh(
@@ -2694,6 +2719,108 @@ export default function ThreeMansionEngine() {
         contactShadowMat
       );
       plaqueShadow.position.set(0, 5.24, 0.255);
+
+      // 2.5 MONUMENTAL GOPAL LAHOTI MONOGRAM CREST MEDALLION ABOVE DOOR
+      const logoMarkTex = textureLoader.load("/assets/gopal_mark_gold.png");
+      logoMarkTex.colorSpace = THREE.SRGBColorSpace;
+      logoMarkTex.anisotropy = 16;
+
+      const crestGroup = new THREE.Group();
+      // Centered cleanly between plaque top (5.61m) and cornice (6.20m)
+      crestGroup.position.set(0, 5.86, 0.32);
+
+      // Outer Stepped Gilded Gold Ring
+      const crestOuterRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.25, 0.020, 16, 48),
+        antiqueGoldMat
+      );
+      crestGroup.add(crestOuterRing);
+
+      // Inner Fluted Gold Bezel Ring
+      const crestInnerRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.22, 0.012, 12, 40),
+        antiqueGoldMat
+      );
+      crestGroup.add(crestInnerRing);
+
+      // Backing Plaque Disc (Rich Midnight Obsidian for gold mark pop)
+      const crestBacking = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.24, 0.24, 0.02, 36),
+        new THREE.MeshStandardMaterial({
+          color: 0x120e0a,
+          roughness: 0.18,
+          metalness: 0.65,
+        })
+      );
+      crestBacking.rotation.x = Math.PI / 2;
+      crestGroup.add(crestBacking);
+
+      // The Official Gopal Lahoti "g" Monogram Mark Plane (Self-Illuminating Gold)
+      const logoAspect = 570 / 828; // ~0.688
+      const logoH = 0.36;
+      const logoW = logoH * logoAspect;
+      const logoPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(logoW, logoH),
+        new THREE.MeshStandardMaterial({
+          map: logoMarkTex,
+          transparent: true,
+          emissive: 0xffe8ba,
+          emissiveMap: logoMarkTex,
+          emissiveIntensity: 0.90,
+          roughness: 0.15,
+          metalness: 0.85,
+          fog: false,
+        })
+      );
+      logoPlane.position.set(0, 0, 0.022);
+      crestGroup.add(logoPlane);
+
+      // Decorative Finial Crest Crown atop Medallion
+      const crestTopCrown = new THREE.Mesh(
+        new THREE.ConeGeometry(0.030, 0.07, 16),
+        antiqueGoldMat
+      );
+      crestTopCrown.position.set(0, 0.29, 0);
+      crestGroup.add(crestTopCrown);
+
+      const crestSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.028, 16, 12),
+        antiqueGoldMat
+      );
+      crestSphere.position.set(0, 0.25, 0);
+      crestGroup.add(crestSphere);
+
+      doorGroup.add(crestGroup);
+
+      // Dedicated Gallery Picture Lamp washing down directly over plaque & logo crest
+      const doorLampArm = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.018, 0.018, 1.4, 16),
+        antiqueGoldMat
+      );
+      doorLampArm.rotation.z = Math.PI / 2;
+      doorLampArm.position.set(0, 6.26, 0.45);
+      doorGroup.add(doorLampArm);
+
+      const doorLampHood = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.035, 0.035, 1.2, 16),
+        antiqueGoldMat
+      );
+      doorLampHood.rotation.z = Math.PI / 2;
+      doorLampHood.position.set(0, 6.24, 0.48);
+      doorGroup.add(doorLampHood);
+
+      const doorLampGlow = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.015, 0.015, 1.1, 12),
+        new THREE.MeshBasicMaterial({ color: 0xfff6e5 })
+      );
+      doorLampGlow.rotation.z = Math.PI / 2;
+      doorLampGlow.position.set(0, 6.22, 0.48);
+      doorGroup.add(doorLampGlow);
+
+      // Dedicated Warm Spotlight washing the plaque and monogram
+      const doorGalleryLight = new THREE.PointLight(0xfff3de, 4.2, 8.0, 1.8);
+      doorGalleryLight.position.set(0, 6.16, 0.65);
+      doorGroup.add(doorGalleryLight);
 
       // 3. Monumental 60m Palace Portico Facade & Exterior Architecture (100% full-span isolation across all viewports)
       const facadeLeft = new THREE.Mesh(
@@ -9055,15 +9182,24 @@ export default function ThreeMansionEngine() {
         style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}
       >
         <div
-          className="pointer-events-auto flex flex-col items-start cursor-pointer group"
+          className="pointer-events-auto flex items-center space-x-3 sm:space-x-4 px-3.5 py-2 sm:px-4.5 sm:py-2.5 rounded-2xl bg-[#14100e]/85 backdrop-blur-md border border-[#d4af37]/45 shadow-[0_4px_24px_rgba(0,0,0,0.35)] cursor-pointer group hover:border-[#d4af37] transition-all"
           onClick={() => flyToChamber(0)}
         >
-          <span className="font-serif text-lg sm:text-xl md:text-2xl tracking-[0.2em] md:tracking-[0.25em] text-[#1e1915] group-hover:text-[#b8975a] transition-colors uppercase font-medium">
-            Gopal Lahoti
-          </span>
-          <span className="text-[8px] md:text-[9px] uppercase font-mono tracking-[0.3em] md:tracking-[0.35em] text-[#b8975a] font-semibold">
-            House of Interiors
-          </span>
+          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-[#2a221b] to-[#120e0c] border border-[#d4af37]/50 flex items-center justify-center p-1.5 shadow-inner group-hover:border-[#d4af37] transition-colors">
+            <img
+              src="/assets/gopal_mark_gold.png"
+              alt="Gopal Lahoti Monogram"
+              className="w-full h-full object-contain filter drop-shadow-[0_0_5px_rgba(212,175,55,0.5)]"
+            />
+          </div>
+          <div className="flex flex-col items-start">
+            <span className="font-serif text-base sm:text-lg md:text-xl tracking-[0.22em] text-[#fff8ee] group-hover:text-[#f3dfb5] transition-colors uppercase font-semibold">
+              Gopal Lahoti
+            </span>
+            <span className="text-[7.5px] sm:text-[8.5px] uppercase font-mono tracking-[0.32em] text-[#d4af37] font-semibold">
+              House of Interiors
+            </span>
+          </div>
         </div>
 
         <div className="pointer-events-auto flex items-center space-x-3 md:space-x-6">
@@ -9076,7 +9212,7 @@ export default function ThreeMansionEngine() {
                 startAmbientDrone();
               }
             }}
-            className="p-2 md:p-3 rounded-full border border-[#b8975a]/40 hover:border-[#b8975a] text-[#3d332a] hover:text-[#b8975a] transition-all bg-[#f5ede3] cursor-pointer shadow-md"
+            className="p-2.5 md:p-3 rounded-full border border-[#d4af37]/45 hover:border-[#d4af37] text-[#fff8ee] hover:text-[#d4af37] transition-all bg-[#14100e]/85 backdrop-blur-md cursor-pointer shadow-[0_4px_20px_rgba(0,0,0,0.35)]"
             title={isMuted ? "Unmute Instrumental Atmosphere" : "Mute Sound"}
           >
             {isMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}
@@ -9152,7 +9288,7 @@ export default function ThreeMansionEngine() {
               >
                 <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#e5c38c] group-hover:scale-125 transition-transform shadow-[0_0_8px_#e5c38c]" />
                 <span className="font-serif tracking-[0.2em] sm:tracking-[0.28em] text-xs sm:text-xs md:text-sm uppercase">
-                  {doorState === "opening" ? "Unlocking Sanctuary..." : "Enter the Residence"}
+                  {doorState === "opening" ? "Entering Gopal Lahoti Designs..." : "Enter to Gopal Lahoti Design"}
                 </span>
                 <span className="text-[#e5c38c] text-sm group-hover:translate-x-1 transition-transform">
                   →
