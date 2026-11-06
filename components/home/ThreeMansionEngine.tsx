@@ -2524,33 +2524,44 @@ export default function ThreeMansionEngine() {
       const w = 1536;
       const h = 384;
 
-      // 1. Radiant Calacatta Alabaster & Silk Ivory Gradient Background
+      // 1. Warm Brushed Champagne Gold & Honey Bronze Metallic Base (NO WHITE!)
       const bgGrad = ctx.createLinearGradient(0, 0, w, h);
-      bgGrad.addColorStop(0, "#ffffff");
-      bgGrad.addColorStop(0.2, "#fbf7ee");
-      bgGrad.addColorStop(0.5, "#f5eee0");
-      bgGrad.addColorStop(0.8, "#ebdcc4");
-      bgGrad.addColorStop(1, "#dfcfb6");
+      bgGrad.addColorStop(0, "#f2dfbc");
+      bgGrad.addColorStop(0.2, "#e0be84");
+      bgGrad.addColorStop(0.5, "#c9a463");
+      bgGrad.addColorStop(0.8, "#b58b45");
+      bgGrad.addColorStop(1, "#946c2b");
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, w, h);
 
-      // Fine golden silk brush streaks
-      ctx.fillStyle = "rgba(212, 175, 55, 0.05)";
+      // Fine horizontal metallic brushed grain
+      ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+      for (let i = 0; i < 60; i++) {
+        ctx.fillRect(0, Math.random() * h, w, 1 + Math.random() * 2);
+      }
+      ctx.fillStyle = "rgba(0, 0, 0, 0.06)";
       for (let i = 0; i < 40; i++) {
         ctx.fillRect(0, Math.random() * h, w, 1 + Math.random() * 2);
       }
 
-      // Outer Gilded Filigree Border
-      ctx.strokeStyle = "#c59b48";
+      // Outer Heavy Cast Gold Bevel Rim
+      ctx.strokeStyle = "#684a14";
       ctx.lineWidth = 14;
-      ctx.strokeRect(14, 14, w - 28, h - 28);
+      ctx.strokeRect(7, 7, w - 14, h - 14);
+
+      ctx.strokeStyle = "#ffe4a0";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(16, 16, w - 32, h - 32);
 
       // Inner Stepped Gold Inlay Line
-      ctx.strokeStyle = "#b88a38";
-      ctx.lineWidth = 4;
-      ctx.strokeRect(34, 34, w - 68, h - 68);
+      ctx.strokeStyle = "#4e350b";
+      ctx.lineWidth = 3.5;
+      ctx.strokeRect(32, 32, w - 64, h - 64);
+      ctx.strokeStyle = "#ffd882";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(36, 36, w - 72, h - 72);
 
-      // Corner Rosette Accents
+      // Corner Rosettes
       const corners = [
         [34, 34],
         [w - 34, 34],
@@ -2558,57 +2569,66 @@ export default function ThreeMansionEngine() {
         [w - 34, h - 34],
       ];
       corners.forEach(([cx, cy]) => {
-        ctx.fillStyle = "#d4af37";
+        ctx.fillStyle = "#ffe090";
         ctx.beginPath();
         ctx.arc(cx, cy, 12, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = "#7a5c20";
+        ctx.strokeStyle = "#5a3d0e";
         ctx.lineWidth = 3;
         ctx.stroke();
       });
 
-      // 1. Top Chapter Badge Ribbon
+      // 1. Top Ribbon: HOUSE OF INTERIORS
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
-      const pillW = 620;
-      const pillH = 50;
+      const pillW = 600;
+      const pillH = 46;
       const pillX = (w - pillW) / 2;
       const pillY = 48;
-      ctx.fillStyle = "rgba(212, 175, 55, 0.22)";
+      ctx.fillStyle = "#2a1a08";
       ctx.beginPath();
-      ctx.roundRect(pillX, pillY, pillW, pillH, 25);
+      ctx.roundRect(pillX, pillY, pillW, pillH, 23);
       ctx.fill();
-      ctx.strokeStyle = "#c59b48";
+      ctx.strokeStyle = "#f3cf80";
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      ctx.font = "bold 26px 'Cinzel', 'Playfair Display', serif";
-      ctx.fillStyle = "#3e2f14";
+      ctx.font = "bold 24px 'Cinzel', 'Playfair Display', serif";
+      ctx.fillStyle = "#fbe7b8";
       ctx.fillText("◆   H O U S E   O F   I N T E R I O R S   ◆", w / 2, pillY + pillH / 2);
 
-      // 2. HERO TITLE: "G O P A L   L A H O T I" (COMMANDING, BOLD, ULTRA-VISIBLE)
+      // 2. HERO TITLE: "G O P A L   L A H O T I" (DEEP CHISELED OBSIDIAN BRONZE)
       ctx.font = "bold 88px 'Cinzel', 'Playfair Display', 'Georgia', serif";
 
-      // Chiseled drop shadow
-      ctx.fillStyle = "rgba(18, 14, 10, 0.22)";
-      ctx.fillText("G O P A L   L A H O T I", w / 2 + 3, 177);
+      // Gold bevel specular highlight
+      ctx.fillStyle = "rgba(255, 248, 220, 0.70)";
+      ctx.fillText("G O P A L   L A H O T I", w / 2 + 2, 176);
 
-      // Deep obsidian charcoal fill (maximum contrast on light alabaster)
-      ctx.fillStyle = "#120e0a";
-      ctx.fillText("G O P A L   L A H O T I", w / 2, 174);
+      // Deep chiseled obsidian bronze fill
+      ctx.fillStyle = "#140c04";
+      ctx.fillText("G O P A L   L A H O T I", w / 2, 173);
 
-      // 3. Center Dividing Gold Diamond Rule
-      ctx.strokeStyle = "#b88a38";
+      // 3. Center Dividing Rule
+      ctx.strokeStyle = "#55390e";
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(w / 2 - 460, 246);
-      ctx.lineTo(w / 2 - 50, 246);
-      ctx.moveTo(w / 2 + 50, 246);
-      ctx.lineTo(w / 2 + 460, 246);
+      ctx.moveTo(w / 2 - 440, 246);
+      ctx.lineTo(w / 2 - 45, 246);
+      ctx.moveTo(w / 2 + 45, 246);
+      ctx.lineTo(w / 2 + 440, 246);
       ctx.stroke();
 
-      ctx.fillStyle = "#c59b48";
+      ctx.strokeStyle = "#ffe5a0";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(w / 2 - 440, 248);
+      ctx.lineTo(w / 2 - 45, 248);
+      ctx.moveTo(w / 2 + 45, 248);
+      ctx.lineTo(w / 2 + 440, 248);
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffe090";
       ctx.beginPath();
       ctx.moveTo(w / 2, 236);
       ctx.lineTo(w / 2 + 10, 246);
@@ -2616,10 +2636,13 @@ export default function ThreeMansionEngine() {
       ctx.lineTo(w / 2 - 10, 246);
       ctx.closePath();
       ctx.fill();
+      ctx.strokeStyle = "#4e330a";
+      ctx.lineWidth = 2;
+      ctx.stroke();
 
       // 4. Subtitle Discipline
-      ctx.font = "bold 32px 'Cinzel', 'Playfair Display', serif";
-      ctx.fillStyle = "#54401c";
+      ctx.font = "bold 28px 'Cinzel', 'Playfair Display', serif";
+      ctx.fillStyle = "#2c1c0a";
       ctx.fillText("✦   P R I N C I P A L   I N T E R I O R   A R C H I T E C T   ✦", w / 2, 308);
 
       const tex = new THREE.CanvasTexture(canvas);
@@ -2695,11 +2718,11 @@ export default function ThreeMansionEngine() {
       const plaqueTex = createPlaqueTexture();
       const plaqueMat = new THREE.MeshStandardMaterial({
         map: plaqueTex,
-        emissive: 0xfff6eb,
+        emissive: 0xd4af37,
         emissiveMap: plaqueTex,
-        emissiveIntensity: 0.52,
-        roughness: 0.18,
-        metalness: 0.12,
+        emissiveIntensity: 0.18,
+        roughness: 0.28,
+        metalness: 0.68,
         fog: false,
       });
       const plaqueMesh = new THREE.Mesh(
@@ -4503,117 +4526,127 @@ export default function ThreeMansionEngine() {
       const w = 1536;
       const h = 640;
 
-      // 1. Luxury Warm Light Alabaster / Calacatta Gold / Cream Pearl Background
+      // 1. Royal Cast Champagne Brass & Warm Honey Gold Gradient (NO WHITE!)
       let bgGrad: CanvasGradient = ctx.createLinearGradient(0, 0, w, h);
       if (theme === "grand") {
-        // Warm Calacatta Gold Alabaster
-        bgGrad.addColorStop(0, "#fffefb");
-        bgGrad.addColorStop(0.25, "#fbf6ec");
-        bgGrad.addColorStop(0.65, "#f5edd9");
-        bgGrad.addColorStop(1, "#ebdcc4");
+        // Warm Polished Champagne Brass & Honey Gold
+        bgGrad.addColorStop(0, "#f5e3c2");
+        bgGrad.addColorStop(0.25, "#e0bf85");
+        bgGrad.addColorStop(0.65, "#caa462");
+        bgGrad.addColorStop(1, "#946c2b");
       } else if (theme === "versace") {
-        // Polished Pearl Onyx / Silk Cream
-        bgGrad.addColorStop(0, "#ffffff");
-        bgGrad.addColorStop(0.3, "#f8f5ee");
-        bgGrad.addColorStop(0.7, "#eee6d7");
-        bgGrad.addColorStop(1, "#e2d6c2");
+        // Imperial High-Carat Gilded Gold & Warm Amber
+        bgGrad.addColorStop(0, "#fff0cb");
+        bgGrad.addColorStop(0.3, "#dfba6a");
+        bgGrad.addColorStop(0.7, "#c59a44");
+        bgGrad.addColorStop(1, "#9e7428");
       } else if (theme === "sacred") {
-        // Pristine Makrana White Marble & Sandalwood Ivory
-        bgGrad.addColorStop(0, "#fffdf8");
-        bgGrad.addColorStop(0.25, "#faf3e6");
-        bgGrad.addColorStop(0.65, "#f4e8d2");
-        bgGrad.addColorStop(1, "#e9d5b7");
+        // Aromatic Temple Bell Brass with Golden Amber Luster
+        bgGrad.addColorStop(0, "#fbe8c8");
+        bgGrad.addColorStop(0.25, "#d2a65a");
+        bgGrad.addColorStop(0.65, "#b9873d");
+        bgGrad.addColorStop(1, "#8c5f1c");
       } else if (theme === "executive") {
-        // Architectural Champagne Parchment
-        bgGrad.addColorStop(0, "#fefcf9");
-        bgGrad.addColorStop(0.3, "#f6f1e8");
-        bgGrad.addColorStop(0.7, "#ebe1d2");
-        bgGrad.addColorStop(1, "#ded2c0");
+        // Precision Architectural Champagne Bronze
+        bgGrad.addColorStop(0, "#ecdbbf");
+        bgGrad.addColorStop(0.3, "#c19b62");
+        bgGrad.addColorStop(0.7, "#a67f47");
+        bgGrad.addColorStop(1, "#7f5b24");
       } else if (theme === "royal") {
-        // Imperial French Cream & Rose-Gold Ivory
-        bgGrad.addColorStop(0, "#fffbf9");
-        bgGrad.addColorStop(0.3, "#fbf0eb");
-        bgGrad.addColorStop(0.7, "#f2ded6");
-        bgGrad.addColorStop(1, "#e5ccc2");
+        // Imperial Rose-Gold Burnished Bronze
+        bgGrad.addColorStop(0, "#fce1ce");
+        bgGrad.addColorStop(0.3, "#cb9970");
+        bgGrad.addColorStop(0.7, "#b07b53");
+        bgGrad.addColorStop(1, "#8a5833");
       } else {
-        // Modernist Polished Alabaster & Pearl
-        bgGrad.addColorStop(0, "#fefeff");
-        bgGrad.addColorStop(0.3, "#f6f6f9");
-        bgGrad.addColorStop(0.7, "#eaeaf0");
-        bgGrad.addColorStop(1, "#dcdce5");
+        // Contemporary Brushed Champagne Titanium & Gold
+        bgGrad.addColorStop(0, "#f4e8d4");
+        bgGrad.addColorStop(0.3, "#c8ab78");
+        bgGrad.addColorStop(0.7, "#ad8e57");
+        bgGrad.addColorStop(1, "#826639");
       }
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, w, h);
 
-      // Fine organic marble veins & silk brush texture
-      ctx.strokeStyle = "rgba(184, 151, 90, 0.07)";
-      for (let i = 0; i < 45; i++) {
-        ctx.beginPath();
-        ctx.lineWidth = 1 + Math.random() * 2.5;
-        const y = Math.random() * h;
-        ctx.moveTo(0, y);
-        ctx.bezierCurveTo(w * 0.35, y + Math.random() * 30 - 15, w * 0.65, y + Math.random() * 30 - 15, w, y);
-        ctx.stroke();
+      // Fine horizontal metallic brushed grain
+      ctx.fillStyle = "rgba(255, 255, 255, 0.09)";
+      for (let i = 0; i < 80; i++) {
+        ctx.fillRect(0, Math.random() * h, w, 1 + Math.random() * 2);
+      }
+      ctx.fillStyle = "rgba(0, 0, 0, 0.07)";
+      for (let i = 0; i < 50; i++) {
+        ctx.fillRect(0, Math.random() * h, w, 1 + Math.random() * 2);
       }
 
-      // Outer Gilded Brass Beveled Border
-      ctx.strokeStyle = "#c59b48";
-      ctx.lineWidth = 12;
-      ctx.strokeRect(18, 18, w - 36, h - 36);
+      // Outer Heavy Cast Gold Rim
+      ctx.strokeStyle = "#5c4010";
+      ctx.lineWidth = 14;
+      ctx.strokeRect(7, 7, w - 14, h - 14);
 
-      // Inner Stepped Gold Inlay Line
-      ctx.strokeStyle = "#b88a38";
+      ctx.strokeStyle = "#ffe4a0";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(16, 16, w - 32, h - 32);
+
+      // Inner Stepped Gold Border
+      ctx.strokeStyle = "#4e350b";
       ctx.lineWidth = 3.5;
       ctx.strokeRect(34, 34, w - 68, h - 68);
+      ctx.strokeStyle = "#ffd882";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(38, 38, w - 76, h - 76);
 
-      // Corner Rosette Bosses
-      const corners = [[34, 34], [w - 34, 34], [34, h - 34], [w - 34, h - 34]];
+      // Corner Rosettes
+      const corners = [
+        [34, 34],
+        [w - 34, 34],
+        [34, h - 34],
+        [w - 34, h - 34],
+      ];
       corners.forEach(([cx, cy]) => {
-        ctx.fillStyle = "#d4af37";
+        ctx.fillStyle = "#ffe090";
         ctx.beginPath();
         ctx.arc(cx, cy, 11, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = "#7a5c20";
+        ctx.strokeStyle = "#5a3d0e";
         ctx.lineWidth = 2.5;
         ctx.stroke();
       });
 
-      // 1. Top Chapter Badge Ribbon
+      // 1. Top Ribbon: CHAMBER [roman]
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
-      const pillW = 460;
-      const pillH = 48;
-      const pillX = (w - pillW) / 2;
-      const pillY = 60;
-      
-      ctx.fillStyle = "rgba(212, 175, 55, 0.18)";
+      const chPillW = 460;
+      const chPillH = 48;
+      const chPillX = (w - chPillW) / 2;
+      const chPillY = 60;
+      ctx.fillStyle = "#261908";
       ctx.beginPath();
-      ctx.roundRect(pillX, pillY, pillW, pillH, 24);
+      ctx.roundRect(chPillX, chPillY, chPillW, chPillH, 24);
       ctx.fill();
-      ctx.strokeStyle = "#c59b48";
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#f3cf80";
+      ctx.lineWidth = 2.5;
       ctx.stroke();
 
       ctx.font = "bold 28px 'Cinzel', 'Playfair Display', serif";
-      ctx.fillStyle = "#3e2f14";
-      ctx.fillText(`◆   C H A M B E R   ${roman}   ◆`, w / 2, pillY + pillH / 2);
+      ctx.fillStyle = "#fce5b5";
+      ctx.fillText(`◆   C H A M B E R   ${roman}   ◆`, w / 2, chPillY + chPillH / 2);
 
-      // 2. HERO ROOM NAME (COMMANDING, BOLD, ULTRA-VISIBLE)
-      const fontSize = name.length > 17 ? 96 : 116;
+      // 2. HERO ROOM NAME (DEEP CHISELED OBSIDIAN BRONZE)
+      const fontSize = name.length > 17 ? 96 : 112;
       ctx.font = `bold ${fontSize}px 'Cinzel', 'Playfair Display', 'Georgia', serif`;
 
-      // Crisp subtle depth shadow
-      ctx.fillStyle = "rgba(18, 15, 13, 0.20)";
-      ctx.fillText(name, w / 2 + 3, 233);
-      
-      // Deep obsidian charcoal fill (maximum contrast on light alabaster)
-      ctx.fillStyle = "#120e0a";
+      // Gold bevel highlight
+      ctx.fillStyle = "rgba(255, 246, 215, 0.75)";
+      ctx.fillText(name, w / 2 + 2, 233);
+
+      // Deep chiseled obsidian bronze fill
+      ctx.fillStyle = "#140c04";
       ctx.fillText(name, w / 2, 230);
 
-      // Divider line
-      ctx.strokeStyle = "#b88a38";
-      ctx.lineWidth = 2.5;
+      // 3. Center Divider Rule
+      ctx.strokeStyle = "#55390e";
+      ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(w / 2 - 340, 318);
       ctx.lineTo(w / 2 - 45, 318);
@@ -4621,8 +4654,16 @@ export default function ThreeMansionEngine() {
       ctx.lineTo(w / 2 + 340, 318);
       ctx.stroke();
 
-      // Central Diamond Boss
-      ctx.fillStyle = "#c59b48";
+      ctx.strokeStyle = "#ffe5a0";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(w / 2 - 340, 320);
+      ctx.lineTo(w / 2 - 45, 320);
+      ctx.moveTo(w / 2 + 45, 320);
+      ctx.lineTo(w / 2 + 340, 320);
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffe090";
       ctx.beginPath();
       ctx.moveTo(w / 2, 309);
       ctx.lineTo(w / 2 + 9, 318);
@@ -4630,25 +4671,26 @@ export default function ThreeMansionEngine() {
       ctx.lineTo(w / 2 - 9, 318);
       ctx.closePath();
       ctx.fill();
+      ctx.strokeStyle = "#4e330a";
+      ctx.lineWidth = 2;
+      ctx.stroke();
 
-      // 3. Directional Arrow Pill Badge (Ultra-readable, bold contrast)
+      // 4. Directional Arrow Pill Badge (Sunken Rich Obsidian / Burnished Gold)
       const cy = 415;
       const cx = w / 2;
       const arrowPillW = 600;
-      const arrowPillH = 82;
-      
-      // Obsidian badge with gold border
-      ctx.fillStyle = "#18120e";
+      const arrowPillH = 80;
+
+      ctx.fillStyle = "#150d05";
       ctx.beginPath();
-      ctx.roundRect((w - arrowPillW) / 2, cy - arrowPillH / 2, arrowPillW, arrowPillH, 41);
+      ctx.roundRect((w - arrowPillW) / 2, cy - arrowPillH / 2, arrowPillW, arrowPillH, 40);
       ctx.fill();
-      ctx.strokeStyle = "#e5c38c";
+      ctx.strokeStyle = "#ffd882";
       ctx.lineWidth = 3.5;
       ctx.stroke();
 
-      // Arrow & Directional Text
       ctx.font = "bold 38px 'Cinzel', 'Playfair Display', serif";
-      ctx.fillStyle = "#fff1d4";
+      ctx.fillStyle = "#fff0cf";
       if (arrowDir === "left") {
         ctx.fillText("◄   ROOM ENTRANCE", cx, cy);
       } else if (arrowDir === "right") {
@@ -4657,13 +4699,15 @@ export default function ThreeMansionEngine() {
         ctx.fillText("✦   GOPAL LAHOTI ATELIER   ✦", cx, cy);
       }
 
-      // 4. Subtitle / Architecture Descriptor
-      ctx.font = "600 28px 'Cinzel', 'Playfair Display', serif";
-      ctx.fillStyle = "#54401c";
+      // 5. Subtitle / Architecture Descriptor
+      ctx.font = "bold 28px 'Cinzel', 'Playfair Display', serif";
+      ctx.fillStyle = "#2f1e0a";
       ctx.fillText(`✦   ${subtitle}   ✦`, w / 2, 545);
 
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 16;
+      tex.generateMipmaps = true;
       return tex;
     };
 
@@ -5057,19 +5101,19 @@ export default function ThreeMansionEngine() {
       });
       const frontMat = new THREE.MeshStandardMaterial({
         map: frontTex,
-        emissive: 0xfff6eb,
+        emissive: 0xd4af37,
         emissiveMap: frontTex,
-        emissiveIntensity: 0.48,
-        roughness: 0.18,
-        metalness: 0.08,
+        emissiveIntensity: 0.18,
+        roughness: 0.25,
+        metalness: 0.72,
       });
       const backMat = new THREE.MeshStandardMaterial({
         map: backTex,
-        emissive: 0xfff6eb,
+        emissive: 0xd4af37,
         emissiveMap: backTex,
-        emissiveIntensity: 0.48,
-        roughness: 0.18,
-        metalness: 0.08,
+        emissiveIntensity: 0.18,
+        roughness: 0.25,
+        metalness: 0.72,
       });
 
       // BoxGeometry material indices: [0: +X, 1: -X, 2: +Y, 3: -Y, 4: +Z (Front), 5: -Z (Back)]
