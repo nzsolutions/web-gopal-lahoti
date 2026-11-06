@@ -130,16 +130,16 @@ const CHAMBER_DATA: ChamberInfo[] = [
   {
     id: "founder",
     chapterNum: "THE FOUNDER",
-    title1: "FOUNDER'S",
-    title2: "ATELIER",
-    timelineTitle: "Founder's Atelier",
+    title1: "GOPAL",
+    title2: "LAHOTI",
+    timelineTitle: "Gopal Lahoti",
     subtitle: "Gopal Lahoti • Principal Interior Architect",
     location: "House of Interiors HQ, Pune & Mumbai",
     sqft: "SANCTUARY",
     heroProgress: 1.00,
     specs: {
       description:
-        "The private creative atelier of Gopal Lahoti. A masterclass in haute interior architecture fusing rare Italian marbles, custom fluted timber millwork, sculpted brass detailing, and curated art.",
+        "The private creative studio of Gopal Lahoti. A masterclass in haute interior architecture fusing rare Italian marbles, custom fluted timber millwork, sculpted brass detailing, and curated art.",
       materials: ["Italian Nero Marquina Marble", "Hand-Forged Antique Brass", "Smoked Walnut Millwork", "Backlit Honey Onyx"],
       details: ["Private Architectural Drawing Suite", "Haute Material Library", "Curated Classical Antiquities"],
     },
@@ -3890,7 +3890,7 @@ export default function ThreeMansionEngine() {
       ctx.shadowBlur = 8;
       ctx.shadowOffsetX = 2;
       ctx.shadowOffsetY = 2;
-      ctx.fillText("ATELIER GOPAL LAHOTI", 512, 102);
+      ctx.fillText("GOPAL LAHOTI DESIGNS", 512, 102);
 
       ctx.font = "600 22px 'Cinzel', 'Montserrat', sans-serif";
       ctx.fillStyle = "#dfb76c";
@@ -4696,7 +4696,7 @@ export default function ThreeMansionEngine() {
       } else if (arrowDir === "right") {
         ctx.fillText("ROOM ENTRANCE   ►", cx, cy);
       } else {
-        ctx.fillText("✦   GOPAL LAHOTI ATELIER   ✦", cx, cy);
+        ctx.fillText("✦   GOPAL LAHOTI DESIGNS   ✦", cx, cy);
       }
 
       // 5. Subtitle / Architecture Descriptor
@@ -6687,7 +6687,7 @@ export default function ThreeMansionEngine() {
       registerInspectableChamberArt(
         ch1ArtLounge,
         0.15,
-        "The Atelier Floral Lounge",
+        "The Floral Lounge Suite",
         "Chamber I • South Gallery Wall",
         new THREE.Vector3(xDoor - roomW / 2, 3.45, zCenter + 0.2),
         new THREE.Vector3(xDoor - roomW / 2, 3.45, zCenter + roomD / 2)
@@ -8375,54 +8375,113 @@ export default function ThreeMansionEngine() {
 
     const closeFounderAtelier = () => {
       setShowFounderModal(false);
-      playDoorOpeningGroan();
+      isFounderOpenRef.current = false;
+      founderWalkInRef.current.active = false;
+      founderWalkInRef.current.blend = 0;
 
-      // Camera smoothly glides backwards out of the Atelier back into the hallway corridor
-      gsap.killTweensOf(founderWalkInRef.current);
-      gsap.to(founderWalkInRef.current, {
-        blend: 0,
-        duration: 2.0,
-        ease: "power2.inOut",
-        onComplete: () => {
-          founderWalkInRef.current.active = false;
-          isFounderOpenRef.current = false;
-        },
-      });
-
+      // 1. Reset far-end founder double doors
       const refs = founderDoorRef.current;
       if (refs.leftPivot && refs.rightPivot) {
-        // Doors swing shut smoothly
-        gsap.to(refs.leftPivot.rotation, {
-          y: 0,
-          duration: 1.8,
-          ease: "power2.inOut",
-        });
-        gsap.to(refs.rightPivot.rotation, {
-          y: 0,
-          duration: 1.8,
-          ease: "power2.inOut",
-        });
+        refs.leftPivot.rotation.y = 0;
+        refs.rightPivot.rotation.y = 0;
       }
-      if (refs.floorSpillMat) {
-        gsap.to(refs.floorSpillMat, {
-          opacity: 0.35,
-          duration: 1.5,
-          ease: "power2.out",
-        });
+      if (refs.floorSpillMat) refs.floorSpillMat.opacity = 0.35;
+      if (refs.focalLightSpill) refs.focalLightSpill.intensity = 2.2;
+
+      // 2. Kill all active camera and lighting tweens
+      gsap.killTweensOf(camera.position);
+      gsap.killTweensOf(founderWalkInRef.current);
+      if (doorTimelineRef.current) doorTimelineRef.current.kill();
+      if (lightingTimelineRef.current) lightingTimelineRef.current.kill();
+
+      // 3. Reset spatial scroll progress to the starting entrance
+      sceneStateRef.current.currentProgress = 0;
+      sceneStateRef.current.targetProgress = 0;
+      sceneStateRef.current.targetVelocity = 0;
+
+      if (progressLineRef.current) progressLineRef.current.style.width = "0%";
+      if (progressTextRef.current) progressTextRef.current.textContent = "0%";
+      if (progressMobileTextRef.current) progressMobileTextRef.current.textContent = "0%";
+
+      // 4. Reset grand entrance double doors to fully closed
+      const dRefs = doorAnimationRef.current;
+      if (dRefs.doorGroup) dRefs.doorGroup.visible = true;
+      if (dRefs.leftPivot && dRefs.rightPivot) {
+        dRefs.leftPivot.rotation.y = 0;
+        dRefs.rightPivot.rotation.y = 0;
       }
-      if (refs.focalLightSpill) {
-        gsap.to(refs.focalLightSpill, {
-          intensity: 2.2,
-          duration: 1.5,
-          ease: "power2.out",
-        });
+      if (dRefs.leftHandle && dRefs.rightHandle) {
+        dRefs.leftHandle.rotation.z = 0;
+        dRefs.rightHandle.rotation.z = 0;
       }
+      if (dRefs.crackSlit) {
+        (dRefs.crackSlit.material as THREE.MeshBasicMaterial).opacity = 0.8;
+      }
+      if (dRefs.crackGlow) {
+        (dRefs.crackGlow.material as THREE.MeshBasicMaterial).opacity = 0.9;
+      }
+      if (dRefs.floorSpill) {
+        (dRefs.floorSpill.material as THREE.MeshBasicMaterial).opacity = 0.8;
+      }
+      if (dRefs.doorBacker) {
+        dRefs.doorBacker.scale.x = 1.0;
+        (dRefs.doorBacker.material as THREE.MeshBasicMaterial).opacity = 1.0;
+      }
+
+      // 5. Restore exterior entrance lights
+      if (dRefs.doorKeyLight) dRefs.doorKeyLight.intensity = 3.2;
+      if (dRefs.doorUplight) dRefs.doorUplight.intensity = 1.8;
+      if (dRefs.porticoFill) dRefs.porticoFill.intensity = 1.45;
+
+      // 6. Reset camera directly to starting exterior view in front of closed entrance doors
+      camera.position.set(0, 2.85, 14.5);
+      camera.lookAt(0, 3.10, 8.2);
+      if (dRefs.cameraPos) dRefs.cameraPos.set(0, 2.85, 14.5);
+      if (dRefs.cameraLook) dRefs.cameraLook.set(0, 3.10, 8.2);
+
+      // 7. Restore daytime exterior sunlight and fog
+      hemiLight.intensity = 1.45;
+      hemiLight.color.set(0xfffaee);
+      hemiLight.groundColor.set(0xd8c8b2);
+      mainSun.intensity = 0.0;
+      fillSun.intensity = 0.0;
+      ceilingUpLight.intensity = 0.0;
+      scene.background = new THREE.Color("#ede5d9");
+      if (scene.fog) {
+        (scene.fog as THREE.Fog).color.set("#e4d8c8");
+        (scene.fog as THREE.Fog).near = 85;
+        (scene.fog as THREE.Fog).far = 185;
+      }
+
+      // 8. Hide interior hallway and chambers until user clicks Enter again
+      hallwayGroup.visible = false;
+      if (chamber1Group) chamber1Group.visible = false;
+      if (chamber2Group) chamber2Group.visible = false;
+      if (chamber3Group) chamber3Group.visible = false;
+      if (chamber4Group) chamber4Group.visible = false;
+      if (chamber5Group) chamber5Group.visible = false;
+      if (chamber6Group) chamber6Group.visible = false;
+
+      // 9. Reset state machine and unveil starting entrance UI
+      sceneStateRef.current.doorState = "ready";
+      sceneStateRef.current.isLightingSequence = false;
+      setDoorState("ready");
+      setIsDoorOpen(false);
+      setDoorUIHidden(false);
+      setDoorUIFading(false);
+      setIsLightingSequence(false);
+      setActiveChamber(null);
+      setInspectedArtwork(null);
+      setInspectedCorridorMural(null);
+      setShowSpecs(false);
+      document.body.classList.remove("cinematic-active");
     };
 
     triggerOpenFounderRef.current = openFounderAtelier;
     triggerCloseFounderRef.current = closeFounderAtelier;
     (window as any).__openFounderAtelier = openFounderAtelier;
     (window as any).__closeFounderAtelier = closeFounderAtelier;
+    (window as any).__returnToHome = closeFounderAtelier;
 
     // --- 11. SCROLL CAPTURE & MOMENTUM GLIDE INTERACTION ---
     const handleWheel = (e: WheelEvent) => {
@@ -9888,7 +9947,7 @@ export default function ThreeMansionEngine() {
         >
           <span className="w-2 h-2 rounded-full bg-[#d4af37] animate-pulse" />
           <span className="font-serif tracking-[0.25em] text-xs sm:text-sm uppercase font-semibold text-[#f5d59a]">
-            Enter Founder's Atelier
+            Discover Gopal Lahoti
           </span>
           <ChevronRight size={16} className="text-[#d4af37] group-hover:translate-x-1 transition-transform" />
         </button>
@@ -9922,7 +9981,7 @@ export default function ThreeMansionEngine() {
               <span className="w-2.5 h-2.5 rounded-full bg-[#d4af37] animate-pulse" />
               <div>
                 <span className="font-serif text-sm sm:text-base tracking-[0.2em] uppercase text-[#f5d59a] font-bold block">
-                  Atelier Gopal Lahoti
+                  Gopal Lahoti
                 </span>
                 <span className="text-[9px] sm:text-[10px] font-mono tracking-[0.25em] uppercase text-[#d4af37]/80 block">
                   Principal Interior Architect • House of Interiors
@@ -9934,11 +9993,11 @@ export default function ThreeMansionEngine() {
               <button
                 onClick={() => triggerCloseFounderRef.current()}
                 className="px-4 sm:px-6 py-2.5 rounded-full border border-[#d4af37]/50 hover:border-[#f5d59a] bg-white/5 hover:bg-[#d4af37]/15 text-[#f5d59a] font-serif text-[11px] sm:text-xs uppercase tracking-[0.2em] flex items-center space-x-2 transition-all shadow-[0_0_20px_rgba(212,175,55,0.2)] hover:shadow-[0_0_30px_rgba(245,213,154,0.45)] cursor-pointer"
-                title="Return to 3D Mansion Tour"
+                title="Return to Home"
               >
                 <ChevronLeft size={16} />
-                <span className="hidden sm:inline">Return to Mansion Tour</span>
-                <span className="sm:hidden">Back</span>
+                <span className="hidden sm:inline">Return to Home</span>
+                <span className="sm:hidden">Home</span>
               </button>
             </div>
           </header>
@@ -10012,7 +10071,7 @@ export default function ThreeMansionEngine() {
                       House of Interiors • Pune · Mumbai · Global
                     </p>
                     <div className="mt-2 pt-2 border-t border-[#d4af37]/20 flex items-center justify-center space-x-2 text-[9px] font-mono tracking-widest text-[#d4af37]/60">
-                      <span>HALLMARK: GL-ATELIER-EST.2009</span>
+                      <span>HALLMARK: GL-DESIGNS-EST.2009</span>
                     </div>
                   </div>
                 </div>
@@ -10057,7 +10116,7 @@ export default function ThreeMansionEngine() {
                 {/* Direct Action Consultation Buttons */}
                 <div className="pt-2 flex flex-wrap items-center gap-4">
                   <a
-                    href="https://wa.me/?text=Hello%20Gopal%20Lahoti%20Team%2C%20I%20explored%20the%203D%20Mansion%20Atelier%20and%20would%20like%20to%20discuss%20a%20bespoke%20interior%20architectural%20project."
+                    href="https://wa.me/?text=Hello%20Gopal%20Lahoti%20Team%2C%20I%20explored%20Gopal%20Lahoti%20Designs%20and%20would%20like%20to%20discuss%20a%20bespoke%20interior%20architectural%20project."
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex-1 min-w-[240px] px-8 py-4 rounded-full bg-gradient-to-r from-[#d4af37] via-[#f5d59a] to-[#d4af37] text-black font-serif tracking-[0.18em] text-xs sm:text-sm font-bold uppercase text-center shadow-[0_0_30px_rgba(212,175,55,0.45)] hover:shadow-[0_0_45px_rgba(245,213,154,0.75)] hover:scale-[1.02] transition-all cursor-pointer flex items-center justify-center space-x-2"
@@ -10320,7 +10379,7 @@ export default function ThreeMansionEngine() {
 
               <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
                 <a
-                  href="https://wa.me/?text=Hello%20Gopal%20Lahoti%20Team%2C%20I%20explored%20the%203D%20Mansion%20Atelier%20and%20would%20like%20to%20discuss%20a%20bespoke%20interior%20architectural%20project."
+                  href="https://wa.me/?text=Hello%20Gopal%20Lahoti%20Team%2C%20I%20explored%20Gopal%20Lahoti%20Designs%20and%20would%20like%20to%20discuss%20a%20bespoke%20interior%20architectural%20project."
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-8 py-4 rounded-full bg-gradient-to-r from-[#d4af37] via-[#f5d59a] to-[#d4af37] text-black font-serif tracking-wider text-xs sm:text-sm font-bold uppercase shadow-[0_0_35px_rgba(212,175,55,0.45)] hover:shadow-[0_0_50px_rgba(245,213,154,0.75)] hover:scale-[1.03] transition-all cursor-pointer flex items-center space-x-2"
@@ -10334,7 +10393,7 @@ export default function ThreeMansionEngine() {
                   className="px-8 py-4 rounded-full border border-[#d4af37]/60 hover:border-[#f5d59a] text-[#f5efe6] font-serif tracking-wider text-xs sm:text-sm uppercase transition-all bg-white/5 hover:bg-white/10 flex items-center space-x-2 cursor-pointer shadow-[0_0_20px_rgba(0,0,0,0.5)]"
                 >
                   <ChevronLeft size={16} />
-                  <span>Return to 3D Mansion Tour</span>
+                  <span>Return to Home</span>
                 </button>
               </div>
 
