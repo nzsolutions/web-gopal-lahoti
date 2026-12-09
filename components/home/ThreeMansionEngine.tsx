@@ -184,6 +184,8 @@ export default function ThreeMansionEngine() {
     corporate_lobby: "ch6_reception",
   });
   const [isMuted, setIsMuted] = useState(true);
+  const isMutedRef = useRef(true);
+  const isMusicPendingUnlockRef = useRef(false);
   const [isLoading, setIsLoading] = useState(true);
   const [preloaderFading, setPreloaderFading] = useState(false);
   const [loadProgress, setLoadProgress] = useState(0);
@@ -414,6 +416,8 @@ export default function ThreeMansionEngine() {
     return ctx;
   };
 
+  const audioFadeProxyRef = useRef<{ v: number }>({ v: 0.2 });
+
   const fadeAudioTo = (targetVol: number, durationSec: number, onComplete?: () => void) => {
     const audio = musicAudioRef.current;
     if (!audio) return;
@@ -421,31 +425,44 @@ export default function ThreeMansionEngine() {
       clearInterval(audioFadeTimerRef.current as any);
       audioFadeTimerRef.current = null;
     }
-    const startVol = typeof audio.volume === "number" ? audio.volume : 0;
-    const startTime = performance.now();
-    const durationMs = Math.max(50, durationSec * 1000);
-
-    audioFadeTimerRef.current = setInterval(() => {
-      const elapsed = performance.now() - startTime;
-      const progress = Math.min(1, elapsed / durationMs);
-      const eased = 0.5 * (1 - Math.cos(progress * Math.PI));
-      const current = startVol + (targetVol - startVol) * eased;
-      try {
-        audio.volume = Math.max(0, Math.min(1, current));
-      } catch (_) {}
-
-      if (progress >= 1) {
-        if (audioFadeTimerRef.current) {
-          clearInterval(audioFadeTimerRef.current as any);
-          audioFadeTimerRef.current = null;
-        }
+    const clampedTarget = Math.max(0, Math.min(1, targetVol));
+    let startVol = 0.2;
+    try {
+      startVol = typeof audio.volume === "number" ? audio.volume : 0.2;
+    } catch (_) {}
+    const proxy = audioFadeProxyRef.current;
+    proxy.v = startVol;
+    gsap.killTweensOf(proxy);
+    gsap.to(proxy, {
+      v: clampedTarget,
+      duration: Math.max(0.05, durationSec),
+      ease: "sine.inOut",
+      onUpdate: () => {
         try {
-          audio.volume = Math.max(0, Math.min(1, targetVol));
+          audio.volume = Math.max(0, Math.min(1, proxy.v));
+        } catch (_) {}
+      },
+      onComplete: () => {
+        try {
+          audio.volume = clampedTarget;
         } catch (_) {}
         if (onComplete) onComplete();
-      }
-    }, 25);
+      },
+    });
   };
+
+  // Pre-buffer luxury ambient track on mount so playback begins instantaneously on user tap/click
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!musicAudioRef.current) {
+      const audio = new Audio("/assets/audio/luxury_ambient.mp3");
+      audio.loop = true;
+      audio.volume = 0.2;
+      audio.preload = "auto";
+      audio.setAttribute("playsinline", "true");
+      musicAudioRef.current = audio;
+    }
+  }, []);
 
   const playInstrumentalMusic = () => {
     try {
@@ -453,22 +470,39 @@ export default function ThreeMansionEngine() {
       if (!musicAudioRef.current) {
         const audio = new Audio("/assets/audio/luxury_ambient.mp3");
         audio.loop = true;
-        audio.volume = 0;
+        audio.volume = 0.2;
         audio.preload = "auto";
+        audio.setAttribute("playsinline", "true");
         musicAudioRef.current = audio;
       }
       const audio = musicAudioRef.current;
       if (!audio) return;
 
-      const playPromise = audio.play();
-      if (playPromise !== undefined) {
-        playPromise
-          .then(() => {
-            fadeAudioTo(0.38, 2.4);
-          })
-          .catch((err) => {
-            console.warn("Audio autoplay deferred until gesture:", err);
-          });
+      if (audio.paused) {
+        try {
+          if (audio.volume < 0.15) audio.volume = 0.2;
+        } catch (_) {}
+        const playPromise = audio.play();
+        if (playPromise !== undefined) {
+          playPromise
+            .then(() => {
+              isMusicPendingUnlockRef.current = false;
+              if (!isMutedRef.current) {
+                fadeAudioTo(0.45, 1.4);
+              }
+            })
+            .catch((err) => {
+              isMusicPendingUnlockRef.current = true;
+              console.warn("Audio autoplay deferred until gesture:", err);
+            });
+        } else {
+          isMusicPendingUnlockRef.current = false;
+          if (!isMutedRef.current) {
+            fadeAudioTo(0.45, 1.4);
+          }
+        }
+      } else if (!isMutedRef.current) {
+        fadeAudioTo(0.45, 1.2);
       }
     } catch (err) {
       console.warn("Instrumental audio init error:", err);
@@ -477,22 +511,32 @@ export default function ThreeMansionEngine() {
 
   // Synchronize mute/unmute state with continuous instrumental music & ambient drone
   useEffect(() => {
+    isMutedRef.current = isMuted;
     const audio = musicAudioRef.current;
     if (audio) {
       if (isMuted) {
-        fadeAudioTo(0, 1.0, () => {
-          audio.pause();
+        isMusicPendingUnlockRef.current = false;
+        fadeAudioTo(0, 0.25, () => {
+          if (isMutedRef.current) {
+            audio.pause();
+          }
         });
-      } else {
+      } else if (audio.paused) {
+        if (audio.volume === 0) audio.volume = 0.05;
         const playPromise = audio.play();
         if (playPromise !== undefined) {
           playPromise
             .then(() => {
-              fadeAudioTo(0.38, 1.8);
+              isMusicPendingUnlockRef.current = false;
+              if (!isMutedRef.current) {
+                fadeAudioTo(0.42, 1.5);
+              }
             })
-            .catch(() => {});
+            .catch(() => {
+              isMusicPendingUnlockRef.current = true;
+            });
         } else {
-          fadeAudioTo(0.38, 1.8);
+          fadeAudioTo(0.42, 1.5);
         }
       }
     }
@@ -511,12 +555,14 @@ export default function ThreeMansionEngine() {
       const audio = musicAudioRef.current;
       if (!audio) return;
       if (document.hidden) {
-        if (!isMuted) {
+        if (!isMutedRef.current) {
           audio.pause();
         }
       } else {
-        if (!isMuted && (sceneStateRef.current.doorState === "opening" || sceneStateRef.current.doorState === "opened")) {
-          audio.play().catch(() => {});
+        if (!isMutedRef.current && (sceneStateRef.current.doorState === "opening" || sceneStateRef.current.doorState === "opened")) {
+          audio.play().catch(() => {
+            isMusicPendingUnlockRef.current = true;
+          });
         }
       }
     };
@@ -524,7 +570,27 @@ export default function ThreeMansionEngine() {
     return () => {
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [isMuted]);
+  }, []);
+
+  // Mobile/Desktop autoplay unlock fallback: if music was deferred by strict mobile policy, unlock on next tap/click
+  useEffect(() => {
+    const unlockIfPending = () => {
+      if (isMutedRef.current) return;
+      if (audioCtxRef.current && audioCtxRef.current.state === "suspended") {
+        audioCtxRef.current.resume().catch(() => {});
+      }
+      const audio = musicAudioRef.current;
+      if (audio && audio.paused && (isMusicPendingUnlockRef.current || sceneStateRef.current.doorState === "opening" || sceneStateRef.current.doorState === "opened")) {
+        playInstrumentalMusic();
+      }
+    };
+    window.addEventListener("touchend", unlockIfPending, { passive: true });
+    window.addEventListener("click", unlockIfPending, { passive: true });
+    return () => {
+      window.removeEventListener("touchend", unlockIfPending);
+      window.removeEventListener("click", unlockIfPending);
+    };
+  }, []);
 
   const startAmbientDrone = () => {
     try {
@@ -547,7 +613,7 @@ export default function ThreeMansionEngine() {
       filter.frequency.setValueAtTime(140, t);
 
       gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.linearRampToValueAtTime(isMuted ? 0.0001 : 0.025, t + 2.0);
+      gain.gain.linearRampToValueAtTime(isMutedRef.current ? 0.0001 : 0.025, t + 2.0);
 
       osc1.connect(filter);
       osc2.connect(filter);
@@ -561,7 +627,7 @@ export default function ThreeMansionEngine() {
   };
 
   const playDoorLatchClick = () => {
-    if (isMuted) return;
+    if (isMutedRef.current) return;
     try {
       const ctx = getAudioContext();
       const t = ctx.currentTime;
@@ -591,7 +657,7 @@ export default function ThreeMansionEngine() {
   };
 
   const playDoorOpeningGroan = () => {
-    if (isMuted) return;
+    if (isMutedRef.current) return;
     try {
       const ctx = getAudioContext();
       const t = ctx.currentTime;
@@ -678,7 +744,7 @@ export default function ThreeMansionEngine() {
 
   // --- ARCHITECTURAL LIGHTING SEQUENCE SYNTHESIZERS ---
   const playRelayClick = (pitch = 1.0, volume = 0.04) => {
-    if (isMuted) return;
+    if (isMutedRef.current) return;
     try {
       const ctx = getAudioContext();
       const t = ctx.currentTime;
@@ -730,7 +796,7 @@ export default function ThreeMansionEngine() {
   };
 
   const startElectricHum = () => {
-    if (isMuted) return { stop: () => {} };
+    if (isMutedRef.current) return { stop: () => {} };
     try {
       const ctx = getAudioContext();
       const t = ctx.currentTime;
@@ -780,7 +846,7 @@ export default function ThreeMansionEngine() {
   };
 
   const playFullResonanceChime = () => {
-    if (isMuted) return;
+    if (isMutedRef.current) return;
     try {
       const ctx = getAudioContext();
       const t = ctx.currentTime;
@@ -816,7 +882,7 @@ export default function ThreeMansionEngine() {
   };
 
   const playSound = (freq = 110) => {
-    if (isMuted) return;
+    if (isMutedRef.current) return;
     try {
       const ctx = getAudioContext();
       const osc = ctx.createOscillator();
@@ -850,7 +916,7 @@ export default function ThreeMansionEngine() {
   };
 
   const playLogoAssemblyChime = () => {
-    if (isMuted) return;
+    if (isMutedRef.current) return;
     try {
       const ctx = getAudioContext();
       const t = ctx.currentTime;
@@ -7970,7 +8036,7 @@ export default function ThreeMansionEngine() {
       sceneStateRef.current.isLightingSequence = true;
       setIsLightingSequence(true);
 
-      const humController = isMuted ? null : startElectricHum();
+      const humController = isMutedRef.current ? null : startElectricHum();
 
       const tl = gsap.timeline({
         onComplete: () => {
@@ -8112,6 +8178,7 @@ export default function ThreeMansionEngine() {
       setDoorUIFading(true);
 
       // Auto-unmute on explicit enter click and initiate audio experience
+      isMutedRef.current = false;
       setIsMuted(false);
       startAmbientDrone();
       playInstrumentalMusic();
@@ -8346,6 +8413,7 @@ export default function ThreeMansionEngine() {
       setDoorUIHidden(true);
 
       // Auto-unmute and start instrumental music upon entering mansion
+      isMutedRef.current = false;
       setIsMuted(false);
       startAmbientDrone();
       playInstrumentalMusic();
@@ -8674,8 +8742,11 @@ export default function ThreeMansionEngine() {
 
     const handlePointerDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
+      if ((e.target as HTMLElement | null)?.closest("button")) return;
       if (sceneStateRef.current.doorState === "ready") {
-        triggerOpenDoorRef.current();
+        // Wait for trusted click/pointerup rather than pointerdown so mobile browsers allow audio autoplay
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+        pointerDownTime = performance.now();
         return;
       }
       if (sceneStateRef.current.doorState !== "opened" || sceneStateRef.current.isLightingSequence) return;
@@ -8836,7 +8907,14 @@ export default function ThreeMansionEngine() {
       }
     };
 
+    const handleCanvasClick = () => {
+      if (sceneStateRef.current.doorState === "ready") {
+        triggerOpenDoorRef.current();
+      }
+    };
+
     // Attach listeners to window
+    renderer.domElement.addEventListener("click", handleCanvasClick);
     window.addEventListener("wheel", handleWheel, { passive: false });
     window.addEventListener("touchstart", handleTouchStart, { passive: true });
     window.addEventListener("touchmove", handleTouchMove, { passive: false });
@@ -8853,6 +8931,9 @@ export default function ThreeMansionEngine() {
       volume: musicAudioRef.current ? musicAudioRef.current.volume : null,
       currentTime: musicAudioRef.current ? musicAudioRef.current.currentTime : null,
       src: musicAudioRef.current ? musicAudioRef.current.src : null,
+      isMuted: isMutedRef.current,
+      audioCtxState: audioCtxRef.current ? audioCtxRef.current.state : null,
+      isPendingUnlock: isMusicPendingUnlockRef.current,
     });
 
     (window as any).__setMansionProgress = (prog: number) => {
@@ -9270,6 +9351,7 @@ export default function ThreeMansionEngine() {
         clearInterval(audioFadeTimerRef.current as any);
         audioFadeTimerRef.current = null;
       }
+      renderer.domElement.removeEventListener("click", handleCanvasClick);
       window.removeEventListener("wheel", handleWheel);
       window.removeEventListener("touchstart", handleTouchStart);
       window.removeEventListener("touchmove", handleTouchMove);
@@ -9347,10 +9429,20 @@ export default function ThreeMansionEngine() {
           <button
             onClick={() => {
               const nextMuted = !isMuted;
+              isMutedRef.current = nextMuted;
               setIsMuted(nextMuted);
               if (!nextMuted) {
+                if (audioCtxRef.current && audioCtxRef.current.state === "suspended") {
+                  audioCtxRef.current.resume().catch(() => {});
+                }
                 playInstrumentalMusic();
                 startAmbientDrone();
+              } else if (musicAudioRef.current) {
+                gsap.killTweensOf(audioFadeProxyRef.current);
+                try {
+                  musicAudioRef.current.volume = 0;
+                } catch (_) {}
+                musicAudioRef.current.pause();
               }
             }}
             className="p-2.5 md:p-3 rounded-full border border-[#d4af37]/45 hover:border-[#d4af37] text-[#fff8ee] hover:text-[#d4af37] transition-all bg-[#14100e]/85 backdrop-blur-md cursor-pointer shadow-[0_4px_20px_rgba(0,0,0,0.35)]"
