@@ -1209,6 +1209,7 @@ export default function ThreeMansionEngine() {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.10; // perfectly calibrated to prevent white blowout on marble floor
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.domElement.style.touchAction = "none";
     container.appendChild(renderer.domElement);
     // Crucial for 60FPS: disable synchronous shader validation stalls (eliminates getProgramInfoLog halts)
     renderer.debug.checkShaderErrors = false;
@@ -8742,29 +8743,39 @@ export default function ThreeMansionEngine() {
         return;
       }
 
-      // Mobile-only: detect horizontal swipe in corridor for smooth 360-degree yaw look-around
-      if (isMobileViewportRef.current) {
-        if (touchGestureAxis === null) {
-          const dxTotal = Math.abs(currentX - touchStartX);
-          const dyTotal = Math.abs(currentY - touchStartY);
-          if (dxTotal > 8 || dyTotal > 8) {
-            touchGestureAxis = dxTotal > dyTotal * 1.1 ? "x" : "y";
-          }
-        }
+      // Mobile-only: smooth 360-degree horizontal swipe look-around in corridor
+      if (isMobileViewportRef.current || window.innerWidth < 768) {
+        const now = performance.now();
+        const dtTouch = Math.max(1, now - lastTouchTime);
+        const deltaX = currentX - lastTouchX;
+        const deltaY = lastTouchY - currentY;
+        lastTouchX = currentX;
+        lastTouchY = currentY;
+        lastTouchTime = now;
 
-        if (touchGestureAxis === "x") {
+        if (Math.abs(deltaX) >= Math.abs(deltaY) * 0.75) {
           if (e.cancelable) e.preventDefault();
-          const now = performance.now();
-          const dtTouch = Math.max(1, now - lastTouchTime);
-          const deltaX = currentX - lastTouchX;
-          const yawDelta = deltaX * 0.0068;
-
+          touchGestureAxis = "x";
+          // Dragging finger right-to-left (deltaX < 0) rotates view smoothly right (world moves right-to-left)
+          const yawDelta = -deltaX * 0.0075;
           mobileYawRef.current.target += yawDelta;
-          mobileYawRef.current.velocity = Math.max(-0.18, Math.min(0.18, (yawDelta / dtTouch) * 16));
-          lastTouchX = currentX;
-          lastTouchTime = now;
+          mobileYawRef.current.velocity = Math.max(-0.16, Math.min(0.16, (yawDelta / dtTouch) * 16));
           return;
         }
+
+        if (Math.abs(deltaY) > Math.abs(deltaX) * 1.25) {
+          if (e.cancelable) e.preventDefault();
+          touchGestureAxis = "y";
+          touchVelocity = (deltaY / dtTouch) * 0.00025;
+          const state = sceneStateRef.current;
+          state.lastScrollTime = now;
+          state.isSnapping = false;
+          state.targetProgress = Math.max(0, Math.min(1, state.targetProgress + deltaY * 0.00035));
+          return;
+        }
+
+        if (e.cancelable) e.preventDefault();
+        return;
       }
 
       if (e.cancelable) {
@@ -8808,6 +8819,7 @@ export default function ThreeMansionEngine() {
 
     const handlePointerDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
+      if (e.pointerType === "touch") return;
       if ((e.target as HTMLElement | null)?.closest("button")) return;
       if (sceneStateRef.current.doorState === "ready") {
         // Wait for trusted click/pointerup rather than pointerdown so mobile browsers allow audio autoplay
@@ -8829,6 +8841,7 @@ export default function ThreeMansionEngine() {
     };
 
     const handlePointerMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
       const nx = (e.clientX / window.innerWidth - 0.5) * 2;
       const ny = (e.clientY / window.innerHeight - 0.5) * 2;
       sceneStateRef.current.targetTilt = { x: nx * 0.28, y: -ny * 0.18 };
