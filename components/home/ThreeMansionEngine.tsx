@@ -8690,7 +8690,7 @@ export default function ThreeMansionEngine() {
     let touchGestureAxis: "x" | "y" | null = null;
 
     const handleTouchStart = (e: TouchEvent) => {
-      if (sceneStateRef.current.doorState !== "opened" || sceneStateRef.current.isLightingSequence) return;
+      if (sceneStateRef.current.doorState !== "opened") return;
       if (e.touches.length > 0) {
         touchStartY = e.touches[0].clientY;
         touchStartX = e.touches[0].clientX;
@@ -8699,7 +8699,7 @@ export default function ThreeMansionEngine() {
         lastTouchTime = performance.now();
         touchVelocity = 0;
         touchGestureAxis = null;
-        if (isMobileViewportRef.current) {
+        if (isMobileViewportRef.current || window.innerWidth < 768) {
           mobileYawRef.current.velocity = 0;
         }
         const state = sceneStateRef.current;
@@ -8753,13 +8753,14 @@ export default function ThreeMansionEngine() {
         lastTouchY = currentY;
         lastTouchTime = now;
 
-        if (Math.abs(deltaX) >= Math.abs(deltaY) * 0.75) {
+        if (Math.abs(deltaX) >= Math.abs(deltaY) * 0.65) {
           if (e.cancelable) e.preventDefault();
           touchGestureAxis = "x";
-          // Dragging finger right-to-left (deltaX < 0) rotates view smoothly right (world moves right-to-left)
-          const yawDelta = -deltaX * 0.0075;
+          // Swiping finger LEFT (deltaX < 0) turns camera LEFT (yaw < 0 -> rx < 0 -> shows LEFT wall images)
+          // Swiping finger RIGHT (deltaX > 0) turns camera RIGHT (yaw > 0 -> rx > 0 -> shows RIGHT wall images)
+          const yawDelta = deltaX * 0.0065;
           mobileYawRef.current.target += yawDelta;
-          mobileYawRef.current.velocity = Math.max(-0.16, Math.min(0.16, (yawDelta / dtTouch) * 16));
+          mobileYawRef.current.velocity = Math.max(-0.14, Math.min(0.14, (yawDelta / dtTouch) * 16));
           return;
         }
 
@@ -9290,7 +9291,7 @@ export default function ThreeMansionEngine() {
             targetPos.y + state.tilt.y,
             targetPos.z
           );
-          if (isMobileViewportRef.current) {
+          if (isMobileViewportRef.current || window.innerWidth < 768) {
             const yawState = mobileYawRef.current;
             if (Math.abs(yawState.velocity) > 0.0002) {
               yawState.target += yawState.velocity * (dt * 60);
