@@ -155,6 +155,22 @@ export default function ThreeMansionEngine() {
   const currentChamberIdRef = useRef<string | null>(null);
 
   const [activeChamber, setActiveChamber] = useState<ChamberInfo | null>(null);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+  const mobileHeroRef = useRef<HTMLDivElement | null>(null);
+  const mobileTrackRef = useRef<HTMLDivElement | null>(null);
+  const mobileSwipeRef = useRef<{
+    startX: number;
+    startY: number;
+    lastDx: number;
+    isHorizontal: boolean | null;
+    isActive: boolean;
+  }>({
+    startX: 0,
+    startY: 0,
+    lastDx: 0,
+    isHorizontal: null,
+    isActive: false,
+  });
   const [showSpecs, setShowSpecs] = useState(false);
   const [showExhibition, setShowExhibition] = useState(false);
   const [showMobileGallery, setShowMobileGallery] = useState(false);
@@ -302,6 +318,28 @@ export default function ThreeMansionEngine() {
   const triggerSkipDoorRef = useRef<() => void>(() => {});
   const doorTimelineRef = useRef<gsap.core.Timeline | null>(null);
   const lightingTimelineRef = useRef<gsap.core.Timeline | null>(null);
+
+  // Mobile-only viewport detection (strictly gates mobile hero image carousel so desktop is 100% untouched)
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobileViewport(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  // Mobile-only: slide chamber hero photo in from off-screen left whenever chamber enters or changes
+  useEffect(() => {
+    if (!isMobileViewport || !activeChamber || activeChamber.id === "founder") return;
+    const el = mobileHeroRef.current;
+    if (!el) return;
+    gsap.killTweensOf(el);
+    gsap.fromTo(
+      el,
+      { x: "-105%", opacity: 0.35 },
+      { x: "0%", opacity: 1, duration: 0.52, ease: "power3.out", clearProps: "transform" }
+    );
+  }, [isMobileViewport, activeChamber?.id]);
 
   const handleSelectArtwork = (chamberId: string, artwork: ExhibitionArtwork) => {
     setActiveArtworks((prev) => ({ ...prev, [chamberId]: artwork.id }));
@@ -9418,6 +9456,133 @@ export default function ThreeMansionEngine() {
           </div>
         </div>
       )}
+
+      {/* 4.8 MOBILE-ONLY NEAR-FULL-WIDTH CHAMBER HERO CAROUSEL (TOUCH SWIPE + SLIDE-IN FROM LEFT) */}
+      {isMobileViewport &&
+        activeChamber &&
+        activeChamber.id !== "founder" &&
+        EXHIBITION_CATALOG[activeChamber.id] &&
+        isDoorOpen &&
+        !isLightingSequence &&
+        !inspectedCorridorMural &&
+        !inspectedArtwork &&
+        !showSpecs &&
+        !showFounderModal && (() => {
+          const artworks = EXHIBITION_CATALOG[activeChamber.id];
+          const rawIdx = artworks.findIndex((a) => a.id === activeArtworks[activeChamber.id]);
+          const currentIdx = rawIdx >= 0 ? rawIdx : 0;
+          const currentArt = artworks[currentIdx];
+
+          return (
+            <div
+              ref={mobileHeroRef}
+              className="md:hidden fixed inset-x-2.5 top-[72px] bottom-[214px] z-20 rounded-2xl overflow-hidden border border-[#d4af37]/50 bg-[#0b0908] shadow-[0_18px_55px_rgba(0,0,0,0.88)] select-none"
+              style={{ touchAction: "pan-y" }}
+              onTouchStart={(e) => {
+                if (e.touches.length !== 1) return;
+                mobileSwipeRef.current = {
+                  startX: e.touches[0].clientX,
+                  startY: e.touches[0].clientY,
+                  lastDx: 0,
+                  isHorizontal: null,
+                  isActive: true,
+                };
+              }}
+              onTouchMove={(e) => {
+                const swipe = mobileSwipeRef.current;
+                if (!swipe.isActive || e.touches.length !== 1) return;
+                const dx = e.touches[0].clientX - swipe.startX;
+                const dy = e.touches[0].clientY - swipe.startY;
+
+                if (swipe.isHorizontal === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
+                  swipe.isHorizontal = Math.abs(dx) > Math.abs(dy);
+                }
+
+                if (swipe.isHorizontal) {
+                  e.stopPropagation();
+                  const atStartEdge = currentIdx === 0 && dx > 0;
+                  const atEndEdge = currentIdx === artworks.length - 1 && dx < 0;
+                  const effectiveDx = atStartEdge || atEndEdge ? dx * 0.28 : dx;
+                  swipe.lastDx = dx;
+                  if (mobileTrackRef.current) {
+                    mobileTrackRef.current.style.transition = "none";
+                    mobileTrackRef.current.style.transform = `translate3d(calc(-${currentIdx * 100}% + ${effectiveDx}px), 0, 0)`;
+                  }
+                }
+              }}
+              onTouchEnd={(e) => {
+                const swipe = mobileSwipeRef.current;
+                if (!swipe.isActive) return;
+                swipe.isActive = false;
+
+                if (swipe.isHorizontal) {
+                  e.stopPropagation();
+                  if (mobileTrackRef.current) {
+                    mobileTrackRef.current.style.transition = "transform 0.42s cubic-bezier(0.22, 1, 0.36, 1)";
+                  }
+                  if (swipe.lastDx < -45 && currentIdx < artworks.length - 1) {
+                    handleSelectArtwork(activeChamber.id, artworks[currentIdx + 1]);
+                  } else if (swipe.lastDx > 45 && currentIdx > 0) {
+                    handleSelectArtwork(activeChamber.id, artworks[currentIdx - 1]);
+                  } else if (mobileTrackRef.current) {
+                    mobileTrackRef.current.style.transform = `translate3d(-${currentIdx * 100}%, 0, 0)`;
+                  }
+                }
+              }}
+              onPointerDown={(e) => e.stopPropagation()}
+              onPointerMove={(e) => e.stopPropagation()}
+              onPointerUp={(e) => e.stopPropagation()}
+            >
+              {/* Horizontal Sliding Image Track */}
+              <div
+                ref={mobileTrackRef}
+                className="flex w-full h-full will-change-transform"
+                style={{
+                  transform: `translate3d(-${currentIdx * 100}%, 0, 0)`,
+                  transition: "transform 0.42s cubic-bezier(0.22, 1, 0.36, 1)",
+                }}
+              >
+                {artworks.map((art) => (
+                  <div key={art.id} className="w-full h-full flex-shrink-0 relative bg-[#0b0908]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={art.image}
+                      alt={art.title}
+                      loading="eager"
+                      decoding="async"
+                      draggable={false}
+                      className="w-full h-full object-cover pointer-events-none"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/75 via-black/25 to-transparent pointer-events-none" />
+                    <div className="absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-black/45 to-transparent pointer-events-none" />
+                  </div>
+                ))}
+              </div>
+
+              {/* Minimal Top-Right Slide Counter & Top-Left Swipe Cue */}
+              <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
+                <span className="px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-[#d4af37]/35 text-[9px] font-mono tracking-[0.2em] uppercase text-[#f5d59a]">
+                  ← Swipe →
+                </span>
+                <span className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-[#d4af37]/40 text-[10px] font-mono tracking-[0.2em] text-[#f5d59a]">
+                  0{currentIdx + 1} / 0{artworks.length}
+                </span>
+              </div>
+
+              {/* Subtle Bottom Caption */}
+              <div className="absolute bottom-3 left-3.5 right-3.5 flex items-end justify-between pointer-events-none">
+                <div className="min-w-0 pr-2">
+                  <p className="text-[9px] font-mono tracking-[0.2em] uppercase text-[#e5c38c] truncate">
+                    {currentArt.project}
+                  </p>
+                  <p className="font-serif text-sm tracking-wide text-white truncate drop-shadow">
+                    {currentArt.title}
+                  </p>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
       {/* 5. LUXURY HORIZONTAL CHAMBER CONSOLE (DOCKS AT BOTTOM, LEAVING ALL WALLS UNOBSTRUCTED) */}
       {activeChamber && activeChamber.id !== "founder" && (
