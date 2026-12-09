@@ -156,6 +156,12 @@ export default function ThreeMansionEngine() {
 
   const [activeChamber, setActiveChamber] = useState<ChamberInfo | null>(null);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
+  const isMobileViewportRef = useRef(false);
+  const mobileYawRef = useRef<{ current: number; target: number; velocity: number }>({
+    current: 0,
+    target: 0,
+    velocity: 0,
+  });
   const mobileHeroRef = useRef<HTMLDivElement | null>(null);
   const mobileTrackRef = useRef<HTMLDivElement | null>(null);
   const mobileSwipeRef = useRef<{
@@ -324,7 +330,15 @@ export default function ThreeMansionEngine() {
   // Mobile-only viewport detection (strictly gates mobile hero image carousel so desktop is 100% untouched)
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 767px)");
-    const update = () => setIsMobileViewport(mq.matches);
+    const update = () => {
+      isMobileViewportRef.current = mq.matches;
+      setIsMobileViewport(mq.matches);
+      if (!mq.matches) {
+        mobileYawRef.current.current = 0;
+        mobileYawRef.current.target = 0;
+        mobileYawRef.current.velocity = 0;
+      }
+    };
     update();
     mq.addEventListener("change", update);
     return () => mq.removeEventListener("change", update);
@@ -904,6 +918,15 @@ export default function ThreeMansionEngine() {
   const flyToChamber = (targetP: number) => {
     if (sceneStateRef.current.isLightingSequence) return;
     sceneStateRef.current.isSnapping = true;
+    if (isMobileViewportRef.current) {
+      mobileYawRef.current.velocity = 0;
+      gsap.to(mobileYawRef.current, {
+        target: 0,
+        current: 0,
+        duration: 0.7,
+        ease: "power2.out",
+      });
+    }
     playSound(180);
     gsap.to(sceneStateRef.current, {
       targetProgress: targetP,
@@ -7676,6 +7699,11 @@ export default function ThreeMansionEngine() {
     const enterInspectMode = (mesh: THREE.Mesh) => {
       const data = mesh.userData;
       if (!data || (!data.isCorridorMural && !data.isChamberMural)) return;
+      if (isMobileViewportRef.current) {
+        mobileYawRef.current.velocity = 0;
+        mobileYawRef.current.target = 0;
+        mobileYawRef.current.current = 0;
+      }
 
       const inspect = inspectStateRef.current;
       if (inspect.active && (inspect.muralMesh === mesh || (data.title && inspect.title === data.title))) {
@@ -8655,8 +8683,10 @@ export default function ThreeMansionEngine() {
     let touchStartY = 0;
     let touchStartX = 0;
     let lastTouchY = 0;
+    let lastTouchX = 0;
     let lastTouchTime = 0;
     let touchVelocity = 0;
+    let touchGestureAxis: "x" | "y" | null = null;
 
     const handleTouchStart = (e: TouchEvent) => {
       if (sceneStateRef.current.doorState !== "opened" || sceneStateRef.current.isLightingSequence) return;
@@ -8664,8 +8694,13 @@ export default function ThreeMansionEngine() {
         touchStartY = e.touches[0].clientY;
         touchStartX = e.touches[0].clientX;
         lastTouchY = touchStartY;
+        lastTouchX = touchStartX;
         lastTouchTime = performance.now();
         touchVelocity = 0;
+        touchGestureAxis = null;
+        if (isMobileViewportRef.current) {
+          mobileYawRef.current.velocity = 0;
+        }
         const state = sceneStateRef.current;
         state.isSnapping = false;
         state.targetVelocity = 0;
@@ -8707,6 +8742,31 @@ export default function ThreeMansionEngine() {
         return;
       }
 
+      // Mobile-only: detect horizontal swipe in corridor for smooth 360-degree yaw look-around
+      if (isMobileViewportRef.current) {
+        if (touchGestureAxis === null) {
+          const dxTotal = Math.abs(currentX - touchStartX);
+          const dyTotal = Math.abs(currentY - touchStartY);
+          if (dxTotal > 8 || dyTotal > 8) {
+            touchGestureAxis = dxTotal > dyTotal * 1.1 ? "x" : "y";
+          }
+        }
+
+        if (touchGestureAxis === "x") {
+          if (e.cancelable) e.preventDefault();
+          const now = performance.now();
+          const dtTouch = Math.max(1, now - lastTouchTime);
+          const deltaX = currentX - lastTouchX;
+          const yawDelta = deltaX * 0.0068;
+
+          mobileYawRef.current.target += yawDelta;
+          mobileYawRef.current.velocity = Math.max(-0.18, Math.min(0.18, (yawDelta / dtTouch) * 16));
+          lastTouchX = currentX;
+          lastTouchTime = now;
+          return;
+        }
+      }
+
       if (e.cancelable) {
         e.preventDefault();
       }
@@ -8717,6 +8777,7 @@ export default function ThreeMansionEngine() {
 
       touchVelocity = (deltaY / dtTouch) * 0.00025;
       lastTouchY = currentY;
+      lastTouchX = currentX;
       lastTouchTime = now;
 
       const state = sceneStateRef.current;
@@ -8726,6 +8787,11 @@ export default function ThreeMansionEngine() {
     };
 
     const handleTouchEnd = () => {
+      if (isMobileViewportRef.current && touchGestureAxis === "x") {
+        touchGestureAxis = null;
+        return;
+      }
+      touchGestureAxis = null;
       const state = sceneStateRef.current;
       if (Math.abs(touchVelocity) > 0.0001) {
         state.targetVelocity = Math.max(-0.004, Math.min(0.004, touchVelocity * 5));
@@ -8935,6 +9001,7 @@ export default function ThreeMansionEngine() {
       audioCtxState: audioCtxRef.current ? audioCtxRef.current.state : null,
       isPendingUnlock: isMusicPendingUnlockRef.current,
     });
+    (window as any).__getMobileCameraYaw = () => mobileYawRef.current.current;
 
     (window as any).__setMansionProgress = (prog: number) => {
       if (doorTimelineRef.current) {
@@ -9210,7 +9277,30 @@ export default function ThreeMansionEngine() {
             targetPos.y + state.tilt.y,
             targetPos.z
           );
-          camera.lookAt(targetLook.x, targetLook.y, targetLook.z);
+          if (isMobileViewportRef.current) {
+            const yawState = mobileYawRef.current;
+            if (Math.abs(yawState.velocity) > 0.0002) {
+              yawState.target += yawState.velocity * (dt * 60);
+              yawState.velocity *= Math.pow(0.88, dt * 60);
+            } else {
+              yawState.velocity = 0;
+            }
+            const yawAlpha = 1.0 - Math.exp(-12.0 * dt);
+            yawState.current += (yawState.target - yawState.current) * yawAlpha;
+            if (Math.abs(yawState.current) > 0.0001) {
+              const dx = targetLook.x - targetPos.x;
+              const dz = targetLook.z - targetPos.z;
+              const cosY = Math.cos(yawState.current);
+              const sinY = Math.sin(yawState.current);
+              const rx = dx * cosY - dz * sinY;
+              const rz = dx * sinY + dz * cosY;
+              camera.lookAt(targetPos.x + rx, targetLook.y, targetPos.z + rz);
+            } else {
+              camera.lookAt(targetLook.x, targetLook.y, targetLook.z);
+            }
+          } else {
+            camera.lookAt(targetLook.x, targetLook.y, targetLook.z);
+          }
         }
 
         // --- POOLED DYNAMIC CHAMBER LIGHT STEERING ---
@@ -9365,6 +9455,7 @@ export default function ThreeMansionEngine() {
         inspectStateRef.current.tween.kill();
       }
       delete (window as any).__getAudioState;
+      delete (window as any).__getMobileCameraYaw;
       delete (window as any).__setMansionProgress;
       delete (window as any).__switchChamberArtwork;
       delete (window as any).__inspectCorridorMural;
