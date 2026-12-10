@@ -164,6 +164,10 @@ export default function ThreeMansionEngine() {
   });
   const mobileHeroRef = useRef<HTMLDivElement | null>(null);
   const mobileTrackRef = useRef<HTMLDivElement | null>(null);
+  const mobilePanImgRef = useRef<HTMLImageElement | null>(null);
+  const [mobilePanStep, setMobilePanStep] = useState<0 | 1 | 2 | 3>(0);
+  const [mobileContainerSize, setMobileContainerSize] = useState<{ w: number; h: number }>({ w: 370, h: 558 });
+  const [mobileImgAspect, setMobileImgAspect] = useState<number>(1.65);
   const mobileSwipeRef = useRef<{
     startX: number;
     startY: number;
@@ -347,8 +351,10 @@ export default function ThreeMansionEngine() {
   // Mobile-only: slide chamber hero photo in from off-screen left whenever chamber enters or changes
   useEffect(() => {
     if (!isMobileViewport || !activeChamber || activeChamber.id === "founder") return;
+    setMobilePanStep(0);
     const el = mobileHeroRef.current;
     if (!el) return;
+    setMobileContainerSize({ w: el.clientWidth || 370, h: el.clientHeight || 558 });
     gsap.killTweensOf(el);
     gsap.fromTo(
       el,
@@ -356,6 +362,13 @@ export default function ThreeMansionEngine() {
       { x: "0%", opacity: 1, duration: 0.52, ease: "power3.out", clearProps: "transform" }
     );
   }, [isMobileViewport, activeChamber?.id]);
+
+  // Mobile-only: reset panorama pan to left edge whenever selected artwork changes
+  const activeChamberArtworkId = activeChamber ? activeArtworks[activeChamber.id] : undefined;
+  useEffect(() => {
+    if (!isMobileViewport) return;
+    setMobilePanStep(0);
+  }, [isMobileViewport, activeChamberArtworkId]);
 
   const handleSelectArtwork = (chamberId: string, artwork: ExhibitionArtwork) => {
     setActiveArtworks((prev) => ({ ...prev, [chamberId]: artwork.id }));
@@ -9654,7 +9667,7 @@ export default function ThreeMansionEngine() {
         </div>
       )}
 
-      {/* 4.8 MOBILE-ONLY NEAR-FULL-WIDTH CHAMBER HERO CAROUSEL (TOUCH SWIPE + SLIDE-IN FROM LEFT) */}
+      {/* 4.8 MOBILE-ONLY NEAR-FULL-WIDTH CHAMBER HERO PANORAMA (ZOOMED LEFT -> MID -> RIGHT -> FULL ZOOM-OUT -> NEXT) */}
       {isMobileViewport &&
         activeChamber &&
         activeChamber.id !== "founder" &&
@@ -9669,6 +9682,26 @@ export default function ThreeMansionEngine() {
           const rawIdx = artworks.findIndex((a) => a.id === activeArtworks[activeChamber.id]);
           const currentIdx = rawIdx >= 0 ? rawIdx : 0;
           const currentArt = artworks[currentIdx];
+
+          // Compute exact coverScale and horizontal pan bounds for this landscape photo inside the portrait container
+          const boxW = mobileContainerSize.w || 370;
+          const boxH = mobileContainerSize.h || 558;
+          const ratio = mobileImgAspect || 1.65;
+          const fittedH = ratio > boxW / boxH ? boxW / ratio : boxH;
+          const coverScale = Math.max(1.35, boxH / Math.max(1, fittedH));
+          const maxTx = ((coverScale - 1) * boxW) / 2;
+
+          const activeScale = mobilePanStep === 3 ? 1 : coverScale;
+          const activeTx =
+            mobilePanStep === 0
+              ? maxTx
+              : mobilePanStep === 1
+                ? 0
+                : mobilePanStep === 2
+                  ? -maxTx
+                  : 0;
+
+          const panLabels = ["Left View", "Center View", "Right View", "Full Room"];
 
           return (
             <div
@@ -9697,13 +9730,11 @@ export default function ThreeMansionEngine() {
 
                 if (swipe.isHorizontal) {
                   e.stopPropagation();
-                  const atStartEdge = currentIdx === 0 && dx > 0;
-                  const atEndEdge = currentIdx === artworks.length - 1 && dx < 0;
-                  const effectiveDx = atStartEdge || atEndEdge ? dx * 0.28 : dx;
                   swipe.lastDx = dx;
-                  if (mobileTrackRef.current) {
-                    mobileTrackRef.current.style.transition = "none";
-                    mobileTrackRef.current.style.transform = `translate3d(calc(-${currentIdx * 100}% + ${effectiveDx}px), 0, 0)`;
+                  if (mobilePanImgRef.current) {
+                    mobilePanImgRef.current.style.transition = "none";
+                    const scrubbedTx = Math.max(-maxTx * 1.15, Math.min(maxTx * 1.15, activeTx + dx * 0.55));
+                    mobilePanImgRef.current.style.transform = `translate3d(${scrubbedTx}px, 0, 0) scale(${activeScale})`;
                   }
                 }
               }}
@@ -9714,15 +9745,25 @@ export default function ThreeMansionEngine() {
 
                 if (swipe.isHorizontal) {
                   e.stopPropagation();
-                  if (mobileTrackRef.current) {
-                    mobileTrackRef.current.style.transition = "transform 0.42s cubic-bezier(0.22, 1, 0.36, 1)";
+                  if (mobilePanImgRef.current) {
+                    mobilePanImgRef.current.style.transition = "transform 0.65s cubic-bezier(0.22, 1, 0.36, 1)";
+                    mobilePanImgRef.current.style.transform = `translate3d(${activeTx}px, 0, 0) scale(${activeScale})`;
                   }
-                  if (swipe.lastDx < -45 && currentIdx < artworks.length - 1) {
-                    handleSelectArtwork(activeChamber.id, artworks[currentIdx + 1]);
-                  } else if (swipe.lastDx > 45 && currentIdx > 0) {
-                    handleSelectArtwork(activeChamber.id, artworks[currentIdx - 1]);
-                  } else if (mobileTrackRef.current) {
-                    mobileTrackRef.current.style.transform = `translate3d(-${currentIdx * 100}%, 0, 0)`;
+
+                  if (swipe.lastDx < -35) {
+                    // Advance pan stop: LEFT (0) -> MID (1) -> RIGHT (2) -> FULL ZOOM-OUT (3) -> NEXT IMAGE
+                    if (mobilePanStep < 3) {
+                      setMobilePanStep((s) => (s + 1) as 0 | 1 | 2 | 3);
+                    } else if (currentIdx < artworks.length - 1) {
+                      handleSelectArtwork(activeChamber.id, artworks[currentIdx + 1]);
+                    }
+                  } else if (swipe.lastDx > 35) {
+                    // Step back: FULL (3) -> RIGHT (2) -> MID (1) -> LEFT (0) -> PREV IMAGE
+                    if (mobilePanStep > 0) {
+                      setMobilePanStep((s) => (s - 1) as 0 | 1 | 2 | 3);
+                    } else if (currentIdx > 0) {
+                      handleSelectArtwork(activeChamber.id, artworks[currentIdx - 1]);
+                    }
                   }
                 }
               }}
@@ -9730,37 +9771,77 @@ export default function ThreeMansionEngine() {
               onPointerMove={(e) => e.stopPropagation()}
               onPointerUp={(e) => e.stopPropagation()}
             >
-              {/* Horizontal Sliding Image Track */}
+              {/* Horizontal Sliding Image Track with Pan & Zoom-Out on Active Slide */}
               <div
                 ref={mobileTrackRef}
                 className="flex w-full h-full will-change-transform"
                 style={{
                   transform: `translate3d(-${currentIdx * 100}%, 0, 0)`,
-                  transition: "transform 0.42s cubic-bezier(0.22, 1, 0.36, 1)",
+                  transition: "transform 0.48s cubic-bezier(0.22, 1, 0.36, 1)",
                 }}
               >
-                {artworks.map((art) => (
-                  <div key={art.id} className="w-full h-full flex-shrink-0 relative bg-[#0b0908]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={art.image}
-                      alt={art.title}
-                      loading="eager"
-                      decoding="async"
-                      draggable={false}
-                      className="w-full h-full object-cover pointer-events-none"
-                    />
-                    <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/75 via-black/25 to-transparent pointer-events-none" />
-                    <div className="absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-black/45 to-transparent pointer-events-none" />
-                  </div>
-                ))}
+                {artworks.map((art, idx) => {
+                  const isCurrent = idx === currentIdx;
+                  return (
+                    <div key={art.id} className="w-full h-full flex-shrink-0 relative bg-[#0b0908] overflow-hidden flex items-center justify-center">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        ref={isCurrent ? mobilePanImgRef : undefined}
+                        src={art.image}
+                        alt={art.title}
+                        loading="eager"
+                        decoding="async"
+                        draggable={false}
+                        onLoad={(e) => {
+                          const imgEl = e.currentTarget;
+                          if (isCurrent && imgEl.naturalWidth > 0 && imgEl.naturalHeight > 0) {
+                            setMobileImgAspect(imgEl.naturalWidth / imgEl.naturalHeight);
+                          }
+                          if (mobileHeroRef.current) {
+                            const rect = mobileHeroRef.current.getBoundingClientRect();
+                            if (rect.width > 0 && rect.height > 0) {
+                              setMobileContainerSize({ w: Math.round(rect.width), h: Math.round(rect.height) });
+                            }
+                          }
+                        }}
+                        className="w-full h-full object-contain pointer-events-none will-change-transform"
+                        style={
+                          isCurrent
+                            ? {
+                                transform: `translate3d(${activeTx}px, 0, 0) scale(${activeScale})`,
+                                transition: "transform 0.65s cubic-bezier(0.22, 1, 0.36, 1)",
+                                transformOrigin: "center center",
+                              }
+                            : {
+                                transform: `translate3d(${maxTx}px, 0, 0) scale(${coverScale})`,
+                                transformOrigin: "center center",
+                              }
+                        }
+                      />
+                      <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/75 via-black/25 to-transparent pointer-events-none" />
+                      <div className="absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-black/45 to-transparent pointer-events-none" />
+                    </div>
+                  );
+                })}
               </div>
 
-              {/* Minimal Top-Right Slide Counter & Top-Left Swipe Cue */}
+              {/* Minimal Top-Left Pan Stage Pill + 4 Progress Dots & Top-Right Slide Counter */}
               <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
-                <span className="px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-[#d4af37]/35 text-[9px] font-mono tracking-[0.2em] uppercase text-[#f5d59a]">
-                  ← Swipe →
-                </span>
+                <div className="flex items-center space-x-2 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-[#d4af37]/35">
+                  <span className="text-[9px] font-mono tracking-[0.18em] uppercase text-[#f5d59a]">
+                    {panLabels[mobilePanStep]}
+                  </span>
+                  <div className="flex items-center space-x-1">
+                    {[0, 1, 2, 3].map((dot) => (
+                      <span
+                        key={dot}
+                        className={`h-1.5 rounded-full transition-all duration-300 ${
+                          dot === mobilePanStep ? "w-3 bg-[#f5d59a]" : "w-1.5 bg-white/35"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
                 <span className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-[#d4af37]/40 text-[10px] font-mono tracking-[0.2em] text-[#f5d59a]">
                   0{currentIdx + 1} / 0{artworks.length}
                 </span>
@@ -9776,6 +9857,9 @@ export default function ThreeMansionEngine() {
                     {currentArt.title}
                   </p>
                 </div>
+                <span className="text-[8.5px] font-mono tracking-[0.16em] uppercase text-[#f5d59a]/80 flex-shrink-0">
+                  {mobilePanStep < 3 ? "Swipe ← Pan" : currentIdx < artworks.length - 1 ? "Swipe ← Next" : "Full View"}
+                </span>
               </div>
             </div>
           );
