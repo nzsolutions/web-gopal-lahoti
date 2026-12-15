@@ -162,24 +162,6 @@ export default function ThreeMansionEngine() {
     target: 0,
     velocity: 0,
   });
-  const mobileHeroRef = useRef<HTMLDivElement | null>(null);
-  const mobilePanImgRef = useRef<HTMLImageElement | null>(null);
-  const [mobilePanStage, setMobilePanStage] = useState<0 | 1 | 2>(0);
-  const [mobileContainerSize, setMobileContainerSize] = useState<{ w: number; h: number }>({ w: 390, h: 844 });
-  const [mobileImgAspect, setMobileImgAspect] = useState<number>(1.65);
-  const mobileSwipeRef = useRef<{
-    startX: number;
-    startY: number;
-    lastDx: number;
-    isHorizontal: boolean | null;
-    isActive: boolean;
-  }>({
-    startX: 0,
-    startY: 0,
-    lastDx: 0,
-    isHorizontal: null,
-    isActive: false,
-  });
   const [showSpecs, setShowSpecs] = useState(false);
   const [showExhibition, setShowExhibition] = useState(false);
   const [showMobileGallery, setShowMobileGallery] = useState(false);
@@ -330,7 +312,7 @@ export default function ThreeMansionEngine() {
   const doorTimelineRef = useRef<gsap.core.Timeline | null>(null);
   const lightingTimelineRef = useRef<gsap.core.Timeline | null>(null);
 
-  // Mobile-only viewport detection (strictly gates mobile hero image carousel so desktop is 100% untouched)
+  // Mobile-only viewport detection (desktop path remains 100% untouched)
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 767px)");
     const update = () => {
@@ -346,28 +328,6 @@ export default function ThreeMansionEngine() {
     mq.addEventListener("change", update);
     return () => mq.removeEventListener("change", update);
   }, []);
-
-  // Mobile-only: slide chamber hero photo in from off-screen left whenever chamber enters or changes
-  useEffect(() => {
-    if (!isMobileViewport || !activeChamber || activeChamber.id === "founder") return;
-    setMobilePanStage(0);
-    const el = mobileHeroRef.current;
-    if (!el) return;
-    setMobileContainerSize({ w: el.clientWidth || window.innerWidth || 390, h: el.clientHeight || window.innerHeight || 844 });
-    gsap.killTweensOf(el);
-    gsap.fromTo(
-      el,
-      { x: "-100%", opacity: 0.4 },
-      { x: "0%", opacity: 1, duration: 0.5, ease: "power3.out", clearProps: "transform" }
-    );
-  }, [isMobileViewport, activeChamber?.id]);
-
-  // Mobile-only: reset pan stage to left edge whenever user taps a thumbnail
-  const activeChamberArtworkId = activeChamber ? activeArtworks[activeChamber.id] : undefined;
-  useEffect(() => {
-    if (!isMobileViewport) return;
-    setMobilePanStage(0);
-  }, [isMobileViewport, activeChamberArtworkId]);
 
   const handleSelectArtwork = (chamberId: string, artwork: ExhibitionArtwork) => {
     setActiveArtworks((prev) => ({ ...prev, [chamberId]: artwork.id }));
@@ -7662,24 +7622,88 @@ export default function ThreeMansionEngine() {
       { t: 1.00, pos: new THREE.Vector3(0, 2.35, -162.5), look: new THREE.Vector3(0, 2.45, -168.5) },
     ];
 
+    // Mobile-only 3D chamber tour waypoints: entering each room shows LEFT wall -> MIDDLE wall -> RIGHT wall -> EXIT
+    const mobileCameraWaypoints: CameraWaypoint[] = [
+      { t: 0.00, pos: new THREE.Vector3(0, 2.45, 8.0), look: new THREE.Vector3(0, 2.4, -18.0) },
+      { t: 0.06, pos: new THREE.Vector3(0, 2.4, -6.0), look: new THREE.Vector3(-1.5, 2.35, -18.0) },
+      { t: 0.10, pos: new THREE.Vector3(-2.2, 2.35, -18.5), look: new THREE.Vector3(-8.0, 2.2, -20.0) },
+      { t: 0.12, pos: new THREE.Vector3(-4.4, 2.45, -20.0), look: new THREE.Vector3(-12.9, 3.25, -12.5) },
+      // Chamber 1 (Grand Living): Left Wall -> Middle Wall -> Right Wall -> Exit
+      { t: 0.135, pos: new THREE.Vector3(-12.9, 3.30, -26.0), look: new THREE.Vector3(-12.9, 3.40, -12.5) },
+      { t: 0.160, pos: new THREE.Vector3(-7.0, 3.25, -20.0), look: new THREE.Vector3(-20.8, 3.35, -20.0) },
+      { t: 0.188, pos: new THREE.Vector3(-12.9, 3.30, -14.0), look: new THREE.Vector3(-12.9, 3.40, -27.5) },
+      { t: 0.22, pos: new THREE.Vector3(-4.0, 2.3, -22.0), look: new THREE.Vector3(0, 2.4, -36.0) },
+      { t: 0.25, pos: new THREE.Vector3(0, 2.4, -32.0), look: new THREE.Vector3(1.2, 2.35, -44.0) },
+
+      { t: 0.28, pos: new THREE.Vector3(2.2, 2.35, -43.5), look: new THREE.Vector3(8.0, 2.2, -45.0) },
+      { t: 0.30, pos: new THREE.Vector3(4.4, 2.45, -45.0), look: new THREE.Vector3(12.9, 3.25, -52.5) },
+      // Chamber 2 (Versace Suite): Left Wall -> Middle Wall -> Right Wall -> Exit
+      { t: 0.315, pos: new THREE.Vector3(12.9, 3.30, -39.0), look: new THREE.Vector3(12.9, 3.40, -52.5) },
+      { t: 0.340, pos: new THREE.Vector3(7.0, 3.25, -45.0), look: new THREE.Vector3(20.8, 3.35, -45.0) },
+      { t: 0.365, pos: new THREE.Vector3(12.9, 3.30, -51.0), look: new THREE.Vector3(12.9, 3.40, -37.5) },
+      { t: 0.39, pos: new THREE.Vector3(4.0, 2.3, -48.0), look: new THREE.Vector3(0, 2.4, -62.0) },
+      { t: 0.42, pos: new THREE.Vector3(0, 2.4, -58.0), look: new THREE.Vector3(-1.2, 2.35, -69.0) },
+
+      { t: 0.45, pos: new THREE.Vector3(-2.2, 2.35, -68.5), look: new THREE.Vector3(-8.0, 2.2, -70.0) },
+      { t: 0.47, pos: new THREE.Vector3(-4.4, 2.45, -70.0), look: new THREE.Vector3(-12.9, 3.25, -62.5) },
+      // Chamber 3 (Sacred Sanctum): Left Wall -> Middle Wall -> Right Wall -> Exit
+      { t: 0.485, pos: new THREE.Vector3(-12.9, 3.30, -76.0), look: new THREE.Vector3(-12.9, 3.40, -62.5) },
+      { t: 0.510, pos: new THREE.Vector3(-7.0, 3.25, -70.0), look: new THREE.Vector3(-20.8, 3.35, -70.0) },
+      { t: 0.535, pos: new THREE.Vector3(-12.9, 3.30, -64.0), look: new THREE.Vector3(-12.9, 3.40, -77.5) },
+      { t: 0.56, pos: new THREE.Vector3(-4.0, 2.3, -73.0), look: new THREE.Vector3(0, 2.4, -86.0) },
+      { t: 0.59, pos: new THREE.Vector3(0, 2.4, -82.0), look: new THREE.Vector3(1.2, 2.35, -94.0) },
+
+      { t: 0.62, pos: new THREE.Vector3(2.2, 2.35, -93.5), look: new THREE.Vector3(8.0, 2.2, -95.0) },
+      { t: 0.64, pos: new THREE.Vector3(4.4, 2.45, -95.0), look: new THREE.Vector3(12.9, 3.25, -102.5) },
+      // Chamber 4 (Executive Boardroom): Left Wall -> Middle Wall -> Right Wall -> Exit
+      { t: 0.655, pos: new THREE.Vector3(12.9, 3.30, -89.0), look: new THREE.Vector3(12.9, 3.40, -102.5) },
+      { t: 0.680, pos: new THREE.Vector3(7.0, 3.25, -95.0), look: new THREE.Vector3(20.8, 3.35, -95.0) },
+      { t: 0.705, pos: new THREE.Vector3(12.9, 3.30, -101.0), look: new THREE.Vector3(12.9, 3.40, -87.5) },
+      { t: 0.73, pos: new THREE.Vector3(4.0, 2.3, -98.0), look: new THREE.Vector3(0, 2.4, -111.0) },
+      { t: 0.76, pos: new THREE.Vector3(0, 2.4, -107.0), look: new THREE.Vector3(-1.2, 2.35, -119.0) },
+
+      { t: 0.79, pos: new THREE.Vector3(-2.2, 2.35, -118.5), look: new THREE.Vector3(-8.0, 2.2, -120.0) },
+      { t: 0.81, pos: new THREE.Vector3(-4.4, 2.45, -120.0), look: new THREE.Vector3(-12.9, 3.25, -112.5) },
+      // Chamber 5 (Royal Living): Left Wall -> Middle Wall -> Right Wall -> Exit
+      { t: 0.825, pos: new THREE.Vector3(-12.9, 3.30, -126.0), look: new THREE.Vector3(-12.9, 3.40, -112.5) },
+      { t: 0.850, pos: new THREE.Vector3(-7.0, 3.25, -120.0), look: new THREE.Vector3(-20.8, 3.35, -120.0) },
+      { t: 0.875, pos: new THREE.Vector3(-12.9, 3.30, -114.0), look: new THREE.Vector3(-12.9, 3.40, -127.5) },
+      { t: 0.90, pos: new THREE.Vector3(-4.0, 2.3, -123.0), look: new THREE.Vector3(0, 2.4, -136.0) },
+      { t: 0.92, pos: new THREE.Vector3(0, 2.4, -132.0), look: new THREE.Vector3(1.2, 2.35, -144.0) },
+
+      { t: 0.93, pos: new THREE.Vector3(2.2, 2.35, -143.5), look: new THREE.Vector3(8.0, 2.2, -145.0) },
+      { t: 0.935, pos: new THREE.Vector3(4.4, 2.45, -145.0), look: new THREE.Vector3(12.9, 3.25, -152.5) },
+      // Chamber 6 (Corporate Lobby): Left Wall -> Middle Wall -> Right Wall -> Exit
+      { t: 0.939, pos: new THREE.Vector3(12.9, 3.30, -139.0), look: new THREE.Vector3(12.9, 3.40, -152.5) },
+      { t: 0.945, pos: new THREE.Vector3(7.0, 3.25, -145.0), look: new THREE.Vector3(20.8, 3.35, -145.0) },
+      { t: 0.952, pos: new THREE.Vector3(12.9, 3.30, -151.0), look: new THREE.Vector3(12.9, 3.40, -137.5) },
+      { t: 0.96, pos: new THREE.Vector3(4.0, 2.3, -148.0), look: new THREE.Vector3(0, 2.4, -162.0) },
+      { t: 0.98, pos: new THREE.Vector3(0, 2.4, -156.0), look: new THREE.Vector3(0, 2.4, -168.5) },
+      { t: 1.00, pos: new THREE.Vector3(0, 2.35, -162.5), look: new THREE.Vector3(0, 2.45, -168.5) },
+    ];
+
     const _trajPos = new THREE.Vector3();
     const _trajLook = new THREE.Vector3();
     const _trajResult = { pos: _trajPos, look: _trajLook };
 
     const getCameraTrajectory = (progressVal: number) => {
       const clamped = THREE.MathUtils.clamp(progressVal, 0, 1);
+      const activeWaypoints =
+        isMobileViewportRef.current || window.innerWidth < 768
+          ? mobileCameraWaypoints
+          : cameraWaypoints;
       let i = 0;
-      while (i < cameraWaypoints.length - 1 && cameraWaypoints[i + 1].t <= clamped) {
+      while (i < activeWaypoints.length - 1 && activeWaypoints[i + 1].t <= clamped) {
         i++;
       }
-      if (i >= cameraWaypoints.length - 1) {
-        const last = cameraWaypoints[cameraWaypoints.length - 1];
+      if (i >= activeWaypoints.length - 1) {
+        const last = activeWaypoints[activeWaypoints.length - 1];
         _trajPos.copy(last.pos);
         _trajLook.copy(last.look);
         return _trajResult;
       }
-      const k0 = cameraWaypoints[i];
-      const k1 = cameraWaypoints[i + 1];
+      const k0 = activeWaypoints[i];
+      const k1 = activeWaypoints[i + 1];
       const range = k1.t - k0.t;
       const rawU = range > 0 ? (clamped - k0.t) / range : 0;
       // Smooth cubic Hermite curve for smooth acceleration/deceleration without jerk
@@ -9665,126 +9689,6 @@ export default function ThreeMansionEngine() {
           </div>
         </div>
       )}
-
-      {/* 4.8 MOBILE-ONLY FULL-BLEED 3-STAGE ROOM PAN (LEFT -> MIDDLE -> RIGHT -> NEXT CHAMBER) */}
-      {isMobileViewport &&
-        activeChamber &&
-        activeChamber.id !== "founder" &&
-        EXHIBITION_CATALOG[activeChamber.id] &&
-        isDoorOpen &&
-        !isLightingSequence &&
-        !inspectedCorridorMural &&
-        !inspectedArtwork &&
-        !showSpecs &&
-        !showFounderModal && (() => {
-          const artworks = EXHIBITION_CATALOG[activeChamber.id];
-          const rawIdx = artworks.findIndex((a) => a.id === activeArtworks[activeChamber.id]);
-          const currentIdx = rawIdx >= 0 ? rawIdx : 0;
-          const currentArt = artworks[currentIdx];
-
-          const boxW = mobileContainerSize.w || 390;
-          const boxH = mobileContainerSize.h || 844;
-          const ratio = mobileImgAspect || 1.65;
-          const fittedH = ratio > boxW / boxH ? boxW / ratio : boxH;
-          const coverScale = Math.max(1.85, boxH / Math.max(1, fittedH));
-          const txLeftLocal = ((coverScale - 1) * boxW) / (2 * coverScale);
-          const txRightLocal = -txLeftLocal;
-
-          const activeTxLocal =
-            mobilePanStage === 0 ? txLeftLocal : mobilePanStage === 1 ? 0 : txRightLocal;
-
-          const currentChamberIdx = CHAMBER_DATA.findIndex((c) => c.id === activeChamber.id);
-
-          return (
-            <div
-              ref={mobileHeroRef}
-              data-mobile-fullbleed-room="true"
-              className="md:hidden fixed inset-0 z-20 overflow-hidden bg-[#0b0908] select-none"
-              style={{ touchAction: "pan-y" }}
-              onTouchStart={(e) => {
-                if (e.touches.length !== 1) return;
-                mobileSwipeRef.current = {
-                  startX: e.touches[0].clientX,
-                  startY: e.touches[0].clientY,
-                  lastDx: 0,
-                  isHorizontal: null,
-                  isActive: true,
-                };
-              }}
-              onTouchMove={(e) => {
-                const swipe = mobileSwipeRef.current;
-                if (!swipe.isActive || e.touches.length !== 1) return;
-                const dx = e.touches[0].clientX - swipe.startX;
-                const dy = e.touches[0].clientY - swipe.startY;
-
-                if (swipe.isHorizontal === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
-                  swipe.isHorizontal = Math.abs(dx) > Math.abs(dy);
-                }
-
-                if (swipe.isHorizontal) {
-                  e.stopPropagation();
-                  swipe.lastDx = dx;
-                }
-              }}
-              onTouchEnd={(e) => {
-                const swipe = mobileSwipeRef.current;
-                if (!swipe.isActive) return;
-                swipe.isActive = false;
-
-                if (swipe.isHorizontal) {
-                  e.stopPropagation();
-                  if (swipe.lastDx < -35) {
-                    // Swipe 1: LEFT -> MIDDLE, Swipe 2: MIDDLE -> RIGHT, Swipe 3: transition forward to NEXT chamber
-                    if (mobilePanStage < 2) {
-                      setMobilePanStage((s) => (s + 1) as 0 | 1 | 2);
-                    } else if (currentChamberIdx >= 0 && currentChamberIdx < CHAMBER_DATA.length - 1) {
-                      flyToChamber(CHAMBER_DATA[currentChamberIdx + 1].heroProgress);
-                    }
-                  } else if (swipe.lastDx > 35) {
-                    // Reverse swipe: RIGHT -> MIDDLE -> LEFT -> PREVIOUS chamber
-                    if (mobilePanStage > 0) {
-                      setMobilePanStage((s) => (s - 1) as 0 | 1 | 2);
-                    } else if (currentChamberIdx > 0) {
-                      flyToChamber(CHAMBER_DATA[currentChamberIdx - 1].heroProgress);
-                    }
-                  }
-                }
-              }}
-              onPointerDown={(e) => e.stopPropagation()}
-              onPointerMove={(e) => e.stopPropagation()}
-              onPointerUp={(e) => e.stopPropagation()}
-            >
-              {/* Full-bleed edge-to-edge room photo with pure 3-stage horizontal pan */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                ref={mobilePanImgRef}
-                src={currentArt.image}
-                alt={currentArt.title}
-                loading="eager"
-                decoding="async"
-                draggable={false}
-                onLoad={(e) => {
-                  const imgEl = e.currentTarget;
-                  if (imgEl.naturalWidth > 0 && imgEl.naturalHeight > 0) {
-                    setMobileImgAspect(imgEl.naturalWidth / imgEl.naturalHeight);
-                  }
-                  if (mobileHeroRef.current) {
-                    const rect = mobileHeroRef.current.getBoundingClientRect();
-                    if (rect.width > 0 && rect.height > 0) {
-                      setMobileContainerSize({ w: Math.round(rect.width), h: Math.round(rect.height) });
-                    }
-                  }
-                }}
-                className="w-full h-full object-contain pointer-events-none will-change-transform"
-                style={{
-                  transform: `scale(${coverScale}) translate3d(${activeTxLocal}px, 0, 0)`,
-                  transition: "transform 0.58s cubic-bezier(0.22, 1, 0.36, 1)",
-                  transformOrigin: "center center",
-                }}
-              />
-            </div>
-          );
-        })()}
 
       {/* 5. LUXURY HORIZONTAL CHAMBER CONSOLE (DOCKS AT BOTTOM, LEAVING ALL WALLS UNOBSTRUCTED) */}
       {activeChamber && activeChamber.id !== "founder" && (
