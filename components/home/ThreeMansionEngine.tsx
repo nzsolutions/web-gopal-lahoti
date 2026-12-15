@@ -162,6 +162,10 @@ export default function ThreeMansionEngine() {
     target: 0,
     velocity: 0,
   });
+  const mobileZoomRef = useRef<{ current: number; target: number }>({
+    current: 1.0,
+    target: 1.0,
+  });
   const [showSpecs, setShowSpecs] = useState(false);
   const [showExhibition, setShowExhibition] = useState(false);
   const [showMobileGallery, setShowMobileGallery] = useState(false);
@@ -322,6 +326,8 @@ export default function ThreeMansionEngine() {
         mobileYawRef.current.current = 0;
         mobileYawRef.current.target = 0;
         mobileYawRef.current.velocity = 0;
+        mobileZoomRef.current.current = 1.0;
+        mobileZoomRef.current.target = 1.0;
       }
     };
     update();
@@ -892,6 +898,7 @@ export default function ThreeMansionEngine() {
     sceneStateRef.current.isSnapping = true;
     if (isMobileViewportRef.current) {
       mobileYawRef.current.velocity = 0;
+      mobileZoomRef.current.target = 1.0;
       gsap.to(mobileYawRef.current, {
         target: 0,
         current: 0,
@@ -8724,9 +8731,21 @@ export default function ThreeMansionEngine() {
     let lastTouchTime = 0;
     let touchVelocity = 0;
     let touchGestureAxis: "x" | "y" | null = null;
+    let isPinching = false;
+    let pinchStartDist = 0;
+    let pinchStartZoom = 1.0;
 
     const handleTouchStart = (e: TouchEvent) => {
       if (sceneStateRef.current.doorState !== "opened") return;
+      if ((isMobileViewportRef.current || window.innerWidth < 768) && e.touches.length === 2) {
+        isPinching = true;
+        pinchStartDist = Math.hypot(
+          e.touches[1].clientX - e.touches[0].clientX,
+          e.touches[1].clientY - e.touches[0].clientY
+        );
+        pinchStartZoom = mobileZoomRef.current.target;
+        return;
+      }
       if (e.touches.length > 0) {
         touchStartY = e.touches[0].clientY;
         touchStartX = e.touches[0].clientX;
@@ -8756,6 +8775,24 @@ export default function ThreeMansionEngine() {
       }
       if (sceneStateRef.current.doorState !== "opened" || sceneStateRef.current.isLightingSequence) {
         if (e.cancelable) e.preventDefault();
+        return;
+      }
+
+      // Mobile-only: two-finger pinch-to-zoom on any 3D wall/image
+      if ((isMobileViewportRef.current || window.innerWidth < 768) && e.touches.length === 2) {
+        if (e.cancelable) e.preventDefault();
+        const dist = Math.hypot(
+          e.touches[1].clientX - e.touches[0].clientX,
+          e.touches[1].clientY - e.touches[0].clientY
+        );
+        if (!isPinching || pinchStartDist < 10) {
+          isPinching = true;
+          pinchStartDist = dist;
+          pinchStartZoom = mobileZoomRef.current.target;
+        } else {
+          const ratio = dist / pinchStartDist;
+          mobileZoomRef.current.target = Math.max(1.0, Math.min(3.8, pinchStartZoom * ratio));
+        }
         return;
       }
 
@@ -8834,7 +8871,18 @@ export default function ThreeMansionEngine() {
       state.targetProgress = Math.max(0, Math.min(1, state.targetProgress + deltaY * 0.00035));
     };
 
-    const handleTouchEnd = () => {
+    const handleTouchEnd = (e: TouchEvent) => {
+      if (isPinching) {
+        if (e.touches.length < 2) {
+          isPinching = false;
+        }
+        if (e.touches.length === 1) {
+          lastTouchX = e.touches[0].clientX;
+          lastTouchY = e.touches[0].clientY;
+          lastTouchTime = performance.now();
+        }
+        return;
+      }
       if (isMobileViewportRef.current && touchGestureAxis === "x") {
         touchGestureAxis = null;
         return;
@@ -9052,6 +9100,10 @@ export default function ThreeMansionEngine() {
       isPendingUnlock: isMusicPendingUnlockRef.current,
     });
     (window as any).__getMobileCameraYaw = () => mobileYawRef.current.current;
+    (window as any).__getMobileZoom = () => mobileZoomRef.current.current;
+    (window as any).__setMobileZoom = (z: number) => {
+      mobileZoomRef.current.target = Math.max(1.0, Math.min(3.8, z));
+    };
 
     (window as any).__setMansionProgress = (prog: number) => {
       if (doorTimelineRef.current) {
@@ -9328,6 +9380,16 @@ export default function ThreeMansionEngine() {
             targetPos.z
           );
           if (isMobileViewportRef.current || window.innerWidth < 768) {
+            const zState = mobileZoomRef.current;
+            const zAlpha = 1.0 - Math.exp(-14.0 * dt);
+            zState.current += (zState.target - zState.current) * zAlpha;
+            const baseFov = computeResponsiveFov(camera.aspect);
+            const targetFov = Math.max(20, Math.min(baseFov, baseFov / zState.current));
+            if (Math.abs(camera.fov - targetFov) > 0.05) {
+              camera.fov = targetFov;
+              camera.updateProjectionMatrix();
+            }
+
             const yawState = mobileYawRef.current;
             if (Math.abs(yawState.velocity) > 0.0002) {
               yawState.target += yawState.velocity * (dt * 60);
@@ -9506,6 +9568,8 @@ export default function ThreeMansionEngine() {
       }
       delete (window as any).__getAudioState;
       delete (window as any).__getMobileCameraYaw;
+      delete (window as any).__getMobileZoom;
+      delete (window as any).__setMobileZoom;
       delete (window as any).__setMansionProgress;
       delete (window as any).__switchChamberArtwork;
       delete (window as any).__inspectCorridorMural;
