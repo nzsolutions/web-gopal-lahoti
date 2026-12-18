@@ -7634,52 +7634,52 @@ export default function ThreeMansionEngine() {
       { t: 0.00, pos: new THREE.Vector3(0, 2.45, 8.0), look: new THREE.Vector3(0, 2.4, -18.0) },
       { t: 0.06, pos: new THREE.Vector3(0, 2.4, -6.0), look: new THREE.Vector3(-1.5, 2.35, -18.0) },
       { t: 0.10, pos: new THREE.Vector3(-2.2, 2.35, -18.5), look: new THREE.Vector3(-8.0, 2.2, -20.0) },
-      { t: 0.12, pos: new THREE.Vector3(-4.4, 2.45, -20.0), look: new THREE.Vector3(-12.9, 3.25, -12.5) },
+      { t: 0.12, pos: new THREE.Vector3(-4.4, 2.40, -20.0), look: new THREE.Vector3(-12.0, 2.85, -20.0) },
       // Chamber 1 (Grand Living): Left Wall -> Middle Wall -> Right Wall -> Exit
-      { t: 0.135, pos: new THREE.Vector3(-12.9, 3.30, -26.0), look: new THREE.Vector3(-12.9, 3.40, -12.5) },
-      { t: 0.160, pos: new THREE.Vector3(-7.0, 3.25, -20.0), look: new THREE.Vector3(-20.8, 3.35, -20.0) },
+      { t: 0.138, pos: new THREE.Vector3(-12.9, 3.30, -26.0), look: new THREE.Vector3(-12.9, 3.40, -12.5) },
+      { t: 0.162, pos: new THREE.Vector3(-7.0, 3.25, -20.0), look: new THREE.Vector3(-20.8, 3.35, -20.0) },
       { t: 0.188, pos: new THREE.Vector3(-12.9, 3.30, -14.0), look: new THREE.Vector3(-12.9, 3.40, -27.5) },
-      { t: 0.22, pos: new THREE.Vector3(-4.0, 2.3, -22.0), look: new THREE.Vector3(0, 2.4, -36.0) },
+      { t: 0.215, pos: new THREE.Vector3(-4.2, 2.35, -20.5), look: new THREE.Vector3(0, 2.4, -34.0) },
       { t: 0.25, pos: new THREE.Vector3(0, 2.4, -32.0), look: new THREE.Vector3(1.2, 2.35, -44.0) },
 
       { t: 0.28, pos: new THREE.Vector3(2.2, 2.35, -43.5), look: new THREE.Vector3(8.0, 2.2, -45.0) },
-      { t: 0.30, pos: new THREE.Vector3(4.4, 2.45, -45.0), look: new THREE.Vector3(12.9, 3.25, -52.5) },
+      { t: 0.30, pos: new THREE.Vector3(4.4, 2.40, -45.0), look: new THREE.Vector3(12.0, 2.85, -45.0) },
       // Chamber 2 (Versace Suite): Left Wall -> Middle Wall -> Right Wall -> Exit
-      { t: 0.315, pos: new THREE.Vector3(12.9, 3.30, -39.0), look: new THREE.Vector3(12.9, 3.40, -52.5) },
-      { t: 0.340, pos: new THREE.Vector3(7.0, 3.25, -45.0), look: new THREE.Vector3(20.8, 3.35, -45.0) },
-      { t: 0.365, pos: new THREE.Vector3(12.9, 3.30, -51.0), look: new THREE.Vector3(12.9, 3.40, -37.5) },
-      { t: 0.39, pos: new THREE.Vector3(4.0, 2.3, -48.0), look: new THREE.Vector3(0, 2.4, -62.0) },
+      { t: 0.318, pos: new THREE.Vector3(12.9, 3.30, -39.0), look: new THREE.Vector3(12.9, 3.40, -52.5) },
+      { t: 0.342, pos: new THREE.Vector3(7.0, 3.25, -45.0), look: new THREE.Vector3(20.8, 3.35, -45.0) },
+      { t: 0.368, pos: new THREE.Vector3(12.9, 3.30, -51.0), look: new THREE.Vector3(12.9, 3.40, -37.5) },
+      { t: 0.39, pos: new THREE.Vector3(4.2, 2.35, -45.5), look: new THREE.Vector3(0, 2.4, -60.0) },
       { t: 0.42, pos: new THREE.Vector3(0, 2.4, -58.0), look: new THREE.Vector3(-1.2, 2.35, -69.0) },
 
       { t: 0.45, pos: new THREE.Vector3(-2.2, 2.35, -68.5), look: new THREE.Vector3(-8.0, 2.2, -70.0) },
-      { t: 0.47, pos: new THREE.Vector3(-4.4, 2.45, -70.0), look: new THREE.Vector3(-12.9, 3.25, -62.5) },
+      { t: 0.47, pos: new THREE.Vector3(-4.4, 2.40, -70.0), look: new THREE.Vector3(-12.0, 2.85, -70.0) },
       // Chamber 3 (Sacred Sanctum): Left Wall -> Middle Wall -> Right Wall -> Exit
-      { t: 0.485, pos: new THREE.Vector3(-12.9, 3.30, -76.0), look: new THREE.Vector3(-12.9, 3.40, -62.5) },
-      { t: 0.510, pos: new THREE.Vector3(-7.0, 3.25, -70.0), look: new THREE.Vector3(-20.8, 3.35, -70.0) },
-      { t: 0.535, pos: new THREE.Vector3(-12.9, 3.30, -64.0), look: new THREE.Vector3(-12.9, 3.40, -77.5) },
-      { t: 0.56, pos: new THREE.Vector3(-4.0, 2.3, -73.0), look: new THREE.Vector3(0, 2.4, -86.0) },
+      { t: 0.488, pos: new THREE.Vector3(-12.9, 3.30, -76.0), look: new THREE.Vector3(-12.9, 3.40, -62.5) },
+      { t: 0.512, pos: new THREE.Vector3(-7.0, 3.25, -70.0), look: new THREE.Vector3(-20.8, 3.35, -70.0) },
+      { t: 0.538, pos: new THREE.Vector3(-12.9, 3.30, -64.0), look: new THREE.Vector3(-12.9, 3.40, -77.5) },
+      { t: 0.56, pos: new THREE.Vector3(-4.2, 2.35, -70.5), look: new THREE.Vector3(0, 2.4, -84.0) },
       { t: 0.59, pos: new THREE.Vector3(0, 2.4, -82.0), look: new THREE.Vector3(1.2, 2.35, -94.0) },
 
       { t: 0.62, pos: new THREE.Vector3(2.2, 2.35, -93.5), look: new THREE.Vector3(8.0, 2.2, -95.0) },
-      { t: 0.64, pos: new THREE.Vector3(4.4, 2.45, -95.0), look: new THREE.Vector3(12.9, 3.25, -102.5) },
+      { t: 0.64, pos: new THREE.Vector3(4.4, 2.40, -95.0), look: new THREE.Vector3(12.0, 2.85, -95.0) },
       // Chamber 4 (Executive Boardroom): Left Wall -> Middle Wall -> Right Wall -> Exit
-      { t: 0.655, pos: new THREE.Vector3(12.9, 3.30, -89.0), look: new THREE.Vector3(12.9, 3.40, -102.5) },
-      { t: 0.680, pos: new THREE.Vector3(7.0, 3.25, -95.0), look: new THREE.Vector3(20.8, 3.35, -95.0) },
-      { t: 0.705, pos: new THREE.Vector3(12.9, 3.30, -101.0), look: new THREE.Vector3(12.9, 3.40, -87.5) },
-      { t: 0.73, pos: new THREE.Vector3(4.0, 2.3, -98.0), look: new THREE.Vector3(0, 2.4, -111.0) },
+      { t: 0.658, pos: new THREE.Vector3(12.9, 3.30, -89.0), look: new THREE.Vector3(12.9, 3.40, -102.5) },
+      { t: 0.682, pos: new THREE.Vector3(7.0, 3.25, -95.0), look: new THREE.Vector3(20.8, 3.35, -95.0) },
+      { t: 0.708, pos: new THREE.Vector3(12.9, 3.30, -101.0), look: new THREE.Vector3(12.9, 3.40, -87.5) },
+      { t: 0.73, pos: new THREE.Vector3(4.2, 2.35, -95.5), look: new THREE.Vector3(0, 2.4, -109.0) },
       { t: 0.76, pos: new THREE.Vector3(0, 2.4, -107.0), look: new THREE.Vector3(-1.2, 2.35, -119.0) },
 
       { t: 0.79, pos: new THREE.Vector3(-2.2, 2.35, -118.5), look: new THREE.Vector3(-8.0, 2.2, -120.0) },
-      { t: 0.81, pos: new THREE.Vector3(-4.4, 2.45, -120.0), look: new THREE.Vector3(-12.9, 3.25, -112.5) },
+      { t: 0.81, pos: new THREE.Vector3(-4.4, 2.40, -120.0), look: new THREE.Vector3(-12.0, 2.85, -120.0) },
       // Chamber 5 (Royal Living): Left Wall -> Middle Wall -> Right Wall -> Exit
-      { t: 0.825, pos: new THREE.Vector3(-12.9, 3.30, -126.0), look: new THREE.Vector3(-12.9, 3.40, -112.5) },
-      { t: 0.850, pos: new THREE.Vector3(-7.0, 3.25, -120.0), look: new THREE.Vector3(-20.8, 3.35, -120.0) },
-      { t: 0.875, pos: new THREE.Vector3(-12.9, 3.30, -114.0), look: new THREE.Vector3(-12.9, 3.40, -127.5) },
-      { t: 0.90, pos: new THREE.Vector3(-4.0, 2.3, -123.0), look: new THREE.Vector3(0, 2.4, -136.0) },
+      { t: 0.828, pos: new THREE.Vector3(-12.9, 3.30, -126.0), look: new THREE.Vector3(-12.9, 3.40, -112.5) },
+      { t: 0.852, pos: new THREE.Vector3(-7.0, 3.25, -120.0), look: new THREE.Vector3(-20.8, 3.35, -120.0) },
+      { t: 0.878, pos: new THREE.Vector3(-12.9, 3.30, -114.0), look: new THREE.Vector3(-12.9, 3.40, -127.5) },
+      { t: 0.90, pos: new THREE.Vector3(-4.2, 2.35, -120.5), look: new THREE.Vector3(0, 2.4, -134.0) },
       { t: 0.92, pos: new THREE.Vector3(0, 2.4, -132.0), look: new THREE.Vector3(1.2, 2.35, -144.0) },
 
       { t: 0.93, pos: new THREE.Vector3(2.2, 2.35, -143.5), look: new THREE.Vector3(8.0, 2.2, -145.0) },
-      { t: 0.935, pos: new THREE.Vector3(4.4, 2.45, -145.0), look: new THREE.Vector3(12.9, 3.25, -152.5) },
+      { t: 0.935, pos: new THREE.Vector3(4.4, 2.40, -145.0), look: new THREE.Vector3(12.0, 2.85, -145.0) },
       // Chamber 6 (Corporate Lobby): Left Wall -> Middle Wall -> Right Wall -> Exit
       { t: 0.939, pos: new THREE.Vector3(12.9, 3.30, -139.0), look: new THREE.Vector3(12.9, 3.40, -152.5) },
       { t: 0.945, pos: new THREE.Vector3(7.0, 3.25, -145.0), look: new THREE.Vector3(20.8, 3.35, -145.0) },
@@ -8840,11 +8840,15 @@ export default function ThreeMansionEngine() {
         if (Math.abs(deltaY) > Math.abs(deltaX) * 1.25) {
           if (e.cancelable) e.preventDefault();
           touchGestureAxis = "y";
-          touchVelocity = (deltaY / dtTouch) * 0.00025;
+          // Smoothly re-center any manual 360 horizontal yaw when walking forward/backward between rooms
+          mobileYawRef.current.velocity = 0;
+          mobileYawRef.current.target *= 0.86;
+          if (Math.abs(mobileYawRef.current.target) < 0.02) mobileYawRef.current.target = 0;
+          touchVelocity = (deltaY / dtTouch) * 0.00018;
           const state = sceneStateRef.current;
           state.lastScrollTime = now;
           state.isSnapping = false;
-          state.targetProgress = Math.max(0, Math.min(1, state.targetProgress + deltaY * 0.00035));
+          state.targetProgress = Math.max(0, Math.min(1, state.targetProgress + deltaY * 0.00024));
           return;
         }
 
@@ -8890,7 +8894,8 @@ export default function ThreeMansionEngine() {
       touchGestureAxis = null;
       const state = sceneStateRef.current;
       if (Math.abs(touchVelocity) > 0.0001) {
-        state.targetVelocity = Math.max(-0.004, Math.min(0.004, touchVelocity * 5));
+        const maxVel = isMobileViewportRef.current || window.innerWidth < 768 ? 0.0020 : 0.004;
+        state.targetVelocity = Math.max(-maxVel, Math.min(maxVel, touchVelocity * 5));
       }
     };
 
@@ -9302,9 +9307,9 @@ export default function ThreeMansionEngine() {
           state.targetProgress = Math.max(0, Math.min(1, state.targetProgress + state.targetVelocity));
         }
 
-        // 3. Magnetic Gentle Hero Latch (only when user has completely paused for > 1.2s near a hero view)
+        // 3. Magnetic Gentle Hero Latch (desktop only — on mobile users pan Left->Mid->Right->Exit cleanly without pull-back)
         const timeSinceScroll = currentTime - state.lastScrollTime;
-        if (!isPointerDown && timeSinceScroll > 1200 && Math.abs(state.targetVelocity) < 0.0001) {
+        if (!(isMobileViewportRef.current || window.innerWidth < 768) && !isPointerDown && timeSinceScroll > 1200 && Math.abs(state.targetVelocity) < 0.0001) {
           for (const ch of CHAMBER_DATA) {
             const dist = ch.heroProgress - state.targetProgress;
             if (Math.abs(dist) < 0.020) {
