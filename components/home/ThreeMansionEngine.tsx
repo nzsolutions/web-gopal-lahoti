@@ -8255,11 +8255,7 @@ export default function ThreeMansionEngine() {
       // 1. Immediately fade out the door UI overlay (title, medallion, button, tagline)
       setDoorUIFading(true);
 
-      // Auto-unmute on explicit enter click and initiate audio experience
-      isMutedRef.current = false;
-      setIsMuted(false);
-      startAmbientDrone();
-      playInstrumentalMusic();
+      // Keep audio muted by default until user explicitly turns sound on
       playDoorLatchClick();
       playDoorOpeningGroan();
 
@@ -8489,12 +8485,6 @@ export default function ThreeMansionEngine() {
 
       setDoorUIFading(true);
       setDoorUIHidden(true);
-
-      // Auto-unmute and start instrumental music upon entering mansion
-      isMutedRef.current = false;
-      setIsMuted(false);
-      startAmbientDrone();
-      playInstrumentalMusic();
     };
 
     triggerOpenDoorRef.current = openDoorSequence;
