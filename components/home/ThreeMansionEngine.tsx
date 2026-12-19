@@ -8668,7 +8668,12 @@ export default function ThreeMansionEngine() {
     (window as any).__returnToHome = closeFounderAtelier;
 
     // --- 11. SCROLL CAPTURE & MOMENTUM GLIDE INTERACTION ---
+    const isNativeScrollTarget = (target: EventTarget | null) =>
+      isFounderOpenRef.current ||
+      Boolean((target as HTMLElement | null)?.closest('[data-allow-native-scroll="true"]'));
+
     const handleWheel = (e: WheelEvent) => {
+      if (isNativeScrollTarget(e.target)) return;
       // If lighting sequence is running and user scrolls, immediately finish lighting sequence and let them move!
       if (sceneStateRef.current.doorState === "opened" && sceneStateRef.current.isLightingSequence) {
         if (lightingTimelineRef.current) {
@@ -8742,6 +8747,7 @@ export default function ThreeMansionEngine() {
     let pinchStartZoom = 1.0;
 
     const handleTouchStart = (e: TouchEvent) => {
+      if (isNativeScrollTarget(e.target)) return;
       if (sceneStateRef.current.doorState !== "opened") return;
       if ((isMobileViewportRef.current || window.innerWidth < 768) && e.touches.length === 2) {
         isPinching = true;
@@ -8771,6 +8777,7 @@ export default function ThreeMansionEngine() {
     };
 
     const handleTouchMove = (e: TouchEvent) => {
+      if (isNativeScrollTarget(e.target)) return;
       if (sceneStateRef.current.doorState === "opened" && sceneStateRef.current.isLightingSequence) {
         if (lightingTimelineRef.current) {
           lightingTimelineRef.current.progress(1);
@@ -10072,7 +10079,7 @@ export default function ThreeMansionEngine() {
 
       {/* 8. ARCHITECTURAL SPECIFICATIONS DRAWER MODAL */}
       {showSpecs && activeChamber && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-md transition-all duration-500">
+        <div data-allow-native-scroll="true" className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-md transition-all duration-500">
           <div className="relative w-full max-w-xl h-full bg-[#181513] border-l border-[#b8975a]/30 p-5 sm:p-8 md:p-14 flex flex-col justify-between overflow-y-auto animate-slideLeft text-[#f4efe8]">
             <div>
               <div className="flex items-center justify-between pb-6 md:pb-8 border-b border-white/10">
@@ -10152,7 +10159,7 @@ export default function ThreeMansionEngine() {
 
       {/* 8.5 ARTWORK EXHIBITION INSPECTION MODAL */}
       {inspectedArtwork && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 md:p-10 bg-black/85 backdrop-blur-xl animate-fadeIn text-[#f4efe8]">
+        <div data-allow-native-scroll="true" className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 md:p-10 bg-black/85 backdrop-blur-xl animate-fadeIn text-[#f4efe8]">
           <div className="relative w-full max-w-6xl max-h-[92vh] bg-[#161311] border border-[#b8975a]/40 rounded-xl md:rounded-2xl shadow-[0_0_60px_rgba(0,0,0,0.9)] flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden">
             {/* Close Button */}
             <button
@@ -10301,7 +10308,7 @@ export default function ThreeMansionEngine() {
 
       {/* 8.5 FULL-PAGE HAUTE FOUNDER'S ATELIER & ARCHITECTURAL MONOGRAPH */}
       {showFounderModal && (
-        <div className="fixed inset-0 z-50 w-full h-full overflow-y-auto overflow-x-hidden bg-[#070605]/96 backdrop-blur-2xl text-[#f4efe8] animate-fadeIn select-text scroll-smooth">
+        <div data-allow-native-scroll="true" className="fixed inset-0 z-50 w-full h-full overflow-y-auto overflow-x-hidden bg-[#070605]/96 backdrop-blur-2xl text-[#f4efe8] animate-fadeIn select-text scroll-smooth">
           {/* Subtle Ambient Golden Embers / Architectural Lighting in background */}
           <div
             className="fixed inset-0 pointer-events-none opacity-30 z-0"
