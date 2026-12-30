@@ -4641,9 +4641,31 @@ export default function ThreeMansionEngine() {
       frontMat?: THREE.MeshStandardMaterial;
       backMat?: THREE.MeshStandardMaterial;
       soffitMat?: THREE.MeshStandardMaterial;
+      archGlowMat?: THREE.MeshBasicMaterial;
+      floorGlowMat?: THREE.MeshBasicMaterial;
       glowCurrent: number;
     }
     const hangingSignsList: HangingSignEntry[] = [];
+
+    // Shared radial golden gradient texture for doorway floor threshold glow
+    const doorwayFloorGlowTex = (() => {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext("2d");
+      if (ctx) {
+        const grad = ctx.createRadialGradient(128, 128, 10, 128, 128, 124);
+        grad.addColorStop(0, "rgba(255, 224, 150, 0.95)");
+        grad.addColorStop(0.42, "rgba(229, 185, 92, 0.45)");
+        grad.addColorStop(0.75, "rgba(212, 175, 55, 0.14)");
+        grad.addColorStop(1, "rgba(212, 175, 55, 0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 256, 256);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    })();
 
     // Helper: Procedural high-resolution canvas texture for hanging chamber entrance nameplate (Light Luxury Alabaster & Gilded Brass)
     const createChamberSignTexture = (
@@ -5272,6 +5294,56 @@ export default function ThreeMansionEngine() {
       archGroup.add(signPivot);
 
       // Register sign for subtle swinging motion & proximity entrance glow in renderLoop
+      const archGlowMat = new THREE.MeshBasicMaterial({
+        color: 0xffd584,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+      const glowStripH = doorOpenHeight - 0.48;
+      const glowStripY = 0.48 + glowStripH / 2;
+      const corridorFaceX = -p.dir * (frameDepth / 2 + 0.018);
+
+      [-1, 1].forEach((side) => {
+        const innerStrip = new THREE.Mesh(
+          new THREE.BoxGeometry(0.10, glowStripH, 0.08),
+          archGlowMat
+        );
+        innerStrip.position.set(-p.dir * (frameDepth / 2 + 0.01), glowStripY, side * (doorOpenWidth / 2 - 0.01));
+
+        const columnHaloStrip = new THREE.Mesh(
+          new THREE.BoxGeometry(0.025, glowStripH, 0.36),
+          archGlowMat
+        );
+        columnHaloStrip.position.set(corridorFaceX, glowStripY, side * 3.45);
+
+        archGroup.add(innerStrip, columnHaloStrip);
+      });
+
+      const lintelGlowStrip = new THREE.Mesh(
+        new THREE.BoxGeometry(0.06, 0.14, doorOpenWidth + frameWidth * 2),
+        archGlowMat
+      );
+      lintelGlowStrip.position.set(-p.dir * (frameDepth / 2 + 0.025), doorOpenHeight - 0.02, 0);
+      archGroup.add(lintelGlowStrip);
+
+      const floorGlowMat = new THREE.MeshBasicMaterial({
+        map: doorwayFloorGlowTex,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const floorGlowMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.4, 7.2),
+        floorGlowMat
+      );
+      floorGlowMesh.rotation.x = -Math.PI / 2;
+      floorGlowMesh.position.set(-p.dir * 0.9, 0.016, 0);
+      archGroup.add(floorGlowMesh);
+
       hangingSignsList.push({
         pivotGroup: signPivot,
         z: p.z,
@@ -5284,6 +5356,8 @@ export default function ThreeMansionEngine() {
         frontMat,
         backMat,
         soffitMat: soffitDownlight.material as THREE.MeshStandardMaterial,
+        archGlowMat,
+        floorGlowMat,
         glowCurrent: 0,
       });
 
@@ -9690,6 +9764,8 @@ export default function ThreeMansionEngine() {
           if (s.frontMat) s.frontMat.emissiveIntensity = signEmissive;
           if (s.backMat) s.backMat.emissiveIntensity = signEmissive;
           if (s.soffitMat) s.soffitMat.emissiveIntensity = 1.6 + s.glowCurrent * 2.4;
+          if (s.archGlowMat) s.archGlowMat.opacity = s.glowCurrent * 0.85;
+          if (s.floorGlowMat) s.floorGlowMat.opacity = s.glowCurrent * 0.72;
 
           const swayT = elapsed * s.swaySpeed + s.swayPhase;
           const naturalSway = Math.sin(swayT) * s.swayAmp + Math.sin(swayT * 0.48 + 0.9) * (s.swayAmp * 0.30);
@@ -10006,10 +10082,10 @@ export default function ThreeMansionEngine() {
         !isLightingSequence &&
         !inspectedCorridorMural &&
         !showFounderModal && (
-          <div className="hidden md:flex fixed bottom-24 left-1/2 -translate-x-1/2 z-30 pointer-events-auto animate-fadeIn">
+          <div className="hidden md:flex fixed bottom-20 inset-x-0 justify-center z-30 pointer-events-none">
             <button
               onClick={() => enterChamberRoomRef.current(nearbyChamber)}
-              className="group relative flex items-center space-x-3.5 px-7 py-3.5 rounded-full bg-[#14100e]/92 backdrop-blur-md border border-[#e5c38c]/70 hover:border-[#fff0c9] shadow-[0_0_35px_rgba(212,175,55,0.45)] hover:shadow-[0_0_55px_rgba(245,213,154,0.8)] hover:scale-[1.03] transition-all duration-300 cursor-pointer"
+              className="pointer-events-auto animate-fadeIn group relative flex items-center space-x-3.5 px-7 py-3 rounded-full bg-[#14100e]/92 backdrop-blur-md border border-[#e5c38c]/70 hover:border-[#fff0c9] shadow-[0_0_32px_rgba(212,175,55,0.45)] hover:shadow-[0_0_52px_rgba(245,213,154,0.8)] hover:scale-[1.03] transition-all duration-300 cursor-pointer"
             >
               <span className="w-2 h-2 rounded-full bg-[#f5d59a] animate-pulse shadow-[0_0_8px_#f5d59a]" />
               <span className="text-[10px] font-mono tracking-[0.24em] uppercase text-[#d4af37]">
