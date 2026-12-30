@@ -10156,7 +10156,7 @@ export default function ThreeMansionEngine() {
       )}
 
       {/* 6. HALLWAY SCROLL HINT */}
-      {!activeChamber && isDoorOpen && !isLightingSequence && !inspectedCorridorMural && (
+      {!activeChamber && !nearbyChamber && isDoorOpen && !isLightingSequence && !inspectedCorridorMural && (
         <div className="absolute bottom-20 md:bottom-24 left-1/2 -translate-x-1/2 z-20 text-center pointer-events-none animate-pulse">
           <div className="flex flex-col items-center space-y-1.5 md:space-y-2 px-4 py-2 md:px-5 md:py-2.5 rounded-full bg-[#fbf8f2]/95 border border-[#b8975a]/30 shadow-md pointer-events-none">
             <Compass size={16} className="text-[#b8975a] animate-spin" style={{ animationDuration: "12s" }} />
