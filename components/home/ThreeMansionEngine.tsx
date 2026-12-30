@@ -2728,11 +2728,11 @@ export default function ThreeMansionEngine() {
 
       const displaySerif =
         (typeof window !== "undefined" &&
-          getComputedStyle(document.documentElement).getPropertyValue("--font-bodoni").trim()) ||
+          getComputedStyle(document.documentElement).getPropertyValue("--font-fraunces").trim()) ||
         "Georgia, serif";
       const uiSans =
         (typeof window !== "undefined" &&
-          getComputedStyle(document.documentElement).getPropertyValue("--font-jost").trim()) ||
+          getComputedStyle(document.documentElement).getPropertyValue("--font-tenor").trim()) ||
         "sans-serif";
 
       ctx.font = `600 24px ${uiSans}`;
@@ -4027,11 +4027,11 @@ export default function ThreeMansionEngine() {
 
       const displaySerif =
         (typeof window !== "undefined" &&
-          getComputedStyle(document.documentElement).getPropertyValue("--font-bodoni").trim()) ||
+          getComputedStyle(document.documentElement).getPropertyValue("--font-fraunces").trim()) ||
         "Georgia, serif";
       const uiSans =
         (typeof window !== "undefined" &&
-          getComputedStyle(document.documentElement).getPropertyValue("--font-jost").trim()) ||
+          getComputedStyle(document.documentElement).getPropertyValue("--font-tenor").trim()) ||
         "sans-serif";
 
       ctx.font = `bold 60px ${displaySerif}`;
@@ -4806,11 +4806,11 @@ export default function ThreeMansionEngine() {
 
       const displaySerif =
         (typeof window !== "undefined" &&
-          getComputedStyle(document.documentElement).getPropertyValue("--font-bodoni").trim()) ||
+          getComputedStyle(document.documentElement).getPropertyValue("--font-fraunces").trim()) ||
         "Georgia, serif";
       const uiSans =
         (typeof window !== "undefined" &&
-          getComputedStyle(document.documentElement).getPropertyValue("--font-jost").trim()) ||
+          getComputedStyle(document.documentElement).getPropertyValue("--font-tenor").trim()) ||
         "sans-serif";
 
       ctx.font = `600 26px ${uiSans}`;

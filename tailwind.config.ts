@@ -26,10 +26,10 @@ const config: Config = {
         },
       },
       fontFamily: {
-        serif: ["var(--font-bodoni)", "Georgia", "serif"],
-        sans: ["var(--font-jost)", "system-ui", "sans-serif"],
-        mono: ["var(--font-jost)", "system-ui", "sans-serif"],
-        display: ["var(--font-bodoni)", "Georgia", "serif"],
+        serif: ["var(--font-fraunces)", "Georgia", "serif"],
+        sans: ["var(--font-tenor)", "system-ui", "sans-serif"],
+        mono: ["var(--font-tenor)", "system-ui", "sans-serif"],
+        display: ["var(--font-fraunces)", "Georgia", "serif"],
       },
       letterSpacing: {
         widestLuxury: "0.25em",

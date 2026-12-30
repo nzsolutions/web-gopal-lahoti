@@ -1,21 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Bodoni_Moda, Jost } from "next/font/google";
+import { Fraunces, Tenor_Sans } from "next/font/google";
 import "./globals.css";
 import SmoothScrollProvider from "@/components/ui/SmoothScrollProvider";
 import CustomCursor from "@/components/ui/CustomCursor";
 
-const bodoniModa = Bodoni_Moda({
+const fraunces = Fraunces({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["300", "400", "500", "600", "700"],
   style: ["normal", "italic"],
-  variable: "--font-bodoni",
+  variable: "--font-fraunces",
   display: "swap",
 });
 
-const jost = Jost({
+const tenorSans = Tenor_Sans({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-jost",
+  weight: "400",
+  variable: "--font-tenor",
   display: "swap",
 });
 
@@ -48,7 +48,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`dark ${bodoniModa.variable} ${jost.variable}`}>
+    <html lang="en" className={`dark ${fraunces.variable} ${tenorSans.variable}`}>
       <head>
         <link rel="preload" as="image" href="/assets/textures/italian_black_marble.jpg" crossOrigin="anonymous" />
         <link rel="preload" as="image" href="/assets/hallway_murals/mural_01.jpg" crossOrigin="anonymous" />
