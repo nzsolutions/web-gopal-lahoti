@@ -155,6 +155,28 @@ export default function ThreeMansionEngine() {
   const currentChamberIdRef = useRef<string | null>(null);
 
   const [activeChamber, setActiveChamber] = useState<ChamberInfo | null>(null);
+  const [nearbyChamber, setNearbyChamber] = useState<ChamberInfo | null>(null);
+  const [enteredRoomId, setEnteredRoomId] = useState<string | null>(null);
+  const nearbyChamberIdRef = useRef<string | null>(null);
+  const roomVisitRef = useRef<{
+    active: boolean;
+    chamberId: string | null;
+    localT: number;
+    targetLocalT: number;
+    blend: number;
+    returnCorridorT: number;
+    isTransitioning: boolean;
+  }>({
+    active: false,
+    chamberId: null,
+    localT: 0,
+    targetLocalT: 0,
+    blend: 0,
+    returnCorridorT: 0,
+    isTransitioning: false,
+  });
+  const enterChamberRoomRef = useRef<(ch: ChamberInfo) => void>(() => {});
+  const exitChamberRoomRef = useRef<() => void>(() => {});
   const [isMobileViewport, setIsMobileViewport] = useState(false);
   const isMobileViewportRef = useRef(false);
   const mobileYawRef = useRef<{ current: number; target: number; velocity: number }>({
@@ -895,6 +917,9 @@ export default function ThreeMansionEngine() {
 
   const flyToChamber = (targetP: number) => {
     if (sceneStateRef.current.isLightingSequence) return;
+    if (roomVisitRef.current.active && !(isMobileViewportRef.current || window.innerWidth < 768)) {
+      exitChamberRoomRef.current();
+    }
     sceneStateRef.current.isSnapping = true;
     if (isMobileViewportRef.current) {
       mobileYawRef.current.velocity = 0;
@@ -4613,6 +4638,10 @@ export default function ThreeMansionEngine() {
       swaySpeed: number;
       swayAmp: number;
       impulse: number;
+      frontMat?: THREE.MeshStandardMaterial;
+      backMat?: THREE.MeshStandardMaterial;
+      soffitMat?: THREE.MeshStandardMaterial;
+      glowCurrent: number;
     }
     const hangingSignsList: HangingSignEntry[] = [];
 
@@ -5242,7 +5271,7 @@ export default function ThreeMansionEngine() {
 
       archGroup.add(signPivot);
 
-      // Register sign for subtle swinging motion in renderLoop
+      // Register sign for subtle swinging motion & proximity entrance glow in renderLoop
       hangingSignsList.push({
         pivotGroup: signPivot,
         z: p.z,
@@ -5252,6 +5281,10 @@ export default function ThreeMansionEngine() {
         swaySpeed: 0.72 + (pIdx % 3) * 0.08,
         swayAmp: 0.042, // ~2.4 degrees natural gentle swing
         impulse: 0,
+        frontMat,
+        backMat,
+        soffitMat: soffitDownlight.material as THREE.MeshStandardMaterial,
+        glowCurrent: 0,
       });
 
       archGroup.add(frieze, cornice, architraveGoldFillet, plaque, soffitDownlight, thresh);
@@ -7695,36 +7728,139 @@ export default function ThreeMansionEngine() {
       { t: 1.00, pos: new THREE.Vector3(0, 2.35, -162.5), look: new THREE.Vector3(0, 2.45, -168.5) },
     ];
 
+    // Straight-through desktop main corridor spline (scroll moves straight down hall without auto-turning into rooms)
+    const corridorWaypoints: CameraWaypoint[] = [
+      { t: 0.00, pos: new THREE.Vector3(0, 2.45, 8.0), look: new THREE.Vector3(0, 2.40, -18.0) },
+      { t: 0.15, pos: new THREE.Vector3(0, 2.40, -16.5), look: new THREE.Vector3(0, 2.40, -40.0) },
+      { t: 0.32, pos: new THREE.Vector3(0, 2.40, -41.5), look: new THREE.Vector3(0, 2.40, -65.0) },
+      { t: 0.49, pos: new THREE.Vector3(0, 2.40, -66.5), look: new THREE.Vector3(0, 2.40, -90.0) },
+      { t: 0.66, pos: new THREE.Vector3(0, 2.40, -91.5), look: new THREE.Vector3(0, 2.40, -115.0) },
+      { t: 0.83, pos: new THREE.Vector3(0, 2.40, -116.5), look: new THREE.Vector3(0, 2.40, -140.0) },
+      { t: 0.94, pos: new THREE.Vector3(0, 2.40, -141.5), look: new THREE.Vector3(0, 2.40, -160.0) },
+      { t: 1.00, pos: new THREE.Vector3(0, 2.35, -162.5), look: new THREE.Vector3(0, 2.45, -168.5) },
+    ];
+
+    const ROOM_ENTRANCE_Z: Record<string, number> = {
+      grand: -20.0,
+      versace: -45.0,
+      sacred: -70.0,
+      corporate: -95.0,
+      royal_living: -120.0,
+      corporate_lobby: -145.0,
+    };
+
+    const ROOM_SEQUENCES: Record<string, { startT: number; heroLocalT: number; endT: number }> = {
+      grand: { startT: 0.10, heroLocalT: 0.42, endT: 0.22 },
+      versace: { startT: 0.28, heroLocalT: 0.36, endT: 0.39 },
+      sacred: { startT: 0.45, heroLocalT: 0.36, endT: 0.56 },
+      corporate: { startT: 0.62, heroLocalT: 0.36, endT: 0.73 },
+      royal_living: { startT: 0.79, heroLocalT: 0.36, endT: 0.90 },
+      corporate_lobby: { startT: 0.93, heroLocalT: 0.33, endT: 0.96 },
+    };
+
     const _trajPos = new THREE.Vector3();
     const _trajLook = new THREE.Vector3();
     const _trajResult = { pos: _trajPos, look: _trajLook };
+    const _roomPos = new THREE.Vector3();
+    const _roomLook = new THREE.Vector3();
 
-    const getCameraTrajectory = (progressVal: number) => {
+    const sampleWaypoints = (
+      waypoints: CameraWaypoint[],
+      progressVal: number,
+      outPos: THREE.Vector3,
+      outLook: THREE.Vector3
+    ) => {
       const clamped = THREE.MathUtils.clamp(progressVal, 0, 1);
-      const activeWaypoints =
-        isMobileViewportRef.current || window.innerWidth < 768
-          ? mobileCameraWaypoints
-          : cameraWaypoints;
       let i = 0;
-      while (i < activeWaypoints.length - 1 && activeWaypoints[i + 1].t <= clamped) {
+      while (i < waypoints.length - 1 && waypoints[i + 1].t <= clamped) {
         i++;
       }
-      if (i >= activeWaypoints.length - 1) {
-        const last = activeWaypoints[activeWaypoints.length - 1];
-        _trajPos.copy(last.pos);
-        _trajLook.copy(last.look);
-        return _trajResult;
+      if (i >= waypoints.length - 1) {
+        const last = waypoints[waypoints.length - 1];
+        outPos.copy(last.pos);
+        outLook.copy(last.look);
+        return;
       }
-      const k0 = activeWaypoints[i];
-      const k1 = activeWaypoints[i + 1];
+      const k0 = waypoints[i];
+      const k1 = waypoints[i + 1];
       const range = k1.t - k0.t;
       const rawU = range > 0 ? (clamped - k0.t) / range : 0;
       // Smooth cubic Hermite curve for smooth acceleration/deceleration without jerk
       const u = rawU * rawU * (3 - 2 * rawU);
-      _trajPos.lerpVectors(k0.pos, k1.pos, u);
-      _trajLook.lerpVectors(k0.look, k1.look, u);
+      outPos.lerpVectors(k0.pos, k1.pos, u);
+      outLook.lerpVectors(k0.look, k1.look, u);
+    };
+
+    const getCameraTrajectory = (progressVal: number) => {
+      const isMob = isMobileViewportRef.current || window.innerWidth < 768;
+      const activeWaypoints = isMob ? mobileCameraWaypoints : corridorWaypoints;
+      sampleWaypoints(activeWaypoints, progressVal, _trajPos, _trajLook);
       return _trajResult;
     };
+
+    const enterChamberRoom = (chamber: ChamberInfo) => {
+      if (!chamber || chamber.id === "founder") return;
+      const seq = ROOM_SEQUENCES[chamber.id];
+      if (!seq) return;
+      const rv = roomVisitRef.current;
+      gsap.killTweensOf(rv);
+      rv.active = true;
+      rv.chamberId = chamber.id;
+      rv.returnCorridorT = sceneStateRef.current.currentProgress;
+      rv.localT = 0.08;
+      rv.targetLocalT = seq.heroLocalT;
+      rv.isTransitioning = true;
+      sceneStateRef.current.targetVelocity = 0;
+      setEnteredRoomId(chamber.id);
+      setNearbyChamber(null);
+      nearbyChamberIdRef.current = null;
+      currentChamberIdRef.current = chamber.id;
+      setActiveChamber(chamber);
+      playSound(180);
+
+      gsap.to(rv, {
+        blend: 1,
+        duration: 0.75,
+        ease: "power2.out",
+      });
+      gsap.to(rv, {
+        localT: seq.heroLocalT,
+        duration: 1.55,
+        ease: "power2.inOut",
+        onComplete: () => {
+          rv.isTransitioning = false;
+        },
+      });
+    };
+
+    const exitChamberRoom = () => {
+      const rv = roomVisitRef.current;
+      if (!rv.active) return;
+      gsap.killTweensOf(rv);
+      rv.isTransitioning = true;
+      playSound(150);
+      gsap.to(rv, {
+        localT: 0.0,
+        duration: 0.65,
+        ease: "power2.inOut",
+      });
+      gsap.to(rv, {
+        blend: 0,
+        duration: 0.85,
+        ease: "power2.inOut",
+        onComplete: () => {
+          rv.active = false;
+          rv.chamberId = null;
+          rv.isTransitioning = false;
+          setEnteredRoomId(null);
+          currentChamberIdRef.current = null;
+          setActiveChamber(null);
+        },
+      });
+    };
+
+    enterChamberRoomRef.current = enterChamberRoom;
+    exitChamberRoomRef.current = exitChamberRoom;
 
     // --- 9b. CORRIDOR WALL MURAL INSPECT SYSTEM (RAYCAST & SMOOTH CAMERA TURN) ---
     const raycaster = new THREE.Raycaster();
@@ -8717,6 +8853,17 @@ export default function ThreeMansionEngine() {
         ? rawDelta * 0.00012
         : Math.sign(rawDelta) * Math.min(Math.abs(rawDelta), 160) * 0.000135;
 
+      // Desktop inside a visited room: scroll scrubs room keyframes and exits back to corridor at edges
+      const rv = roomVisitRef.current;
+      if (rv.active && !(isMobileViewportRef.current || window.innerWidth < 768)) {
+        if (rv.isTransitioning) return;
+        rv.targetLocalT = Math.max(0, Math.min(1, rv.targetLocalT + progressDelta * 5.2));
+        if (rv.targetLocalT <= 0.04 || rv.targetLocalT >= 0.96) {
+          exitChamberRoom();
+        }
+        return;
+      }
+
       state.targetProgress = Math.max(0, Math.min(1, state.targetProgress + progressDelta));
 
       // Gentle kinetic glide inertia on fast flicks without runaway acceleration
@@ -9112,6 +9259,20 @@ export default function ThreeMansionEngine() {
     (window as any).__setMobileZoom = (z: number) => {
       mobileZoomRef.current.target = Math.max(1.0, Math.min(3.8, z));
     };
+    (window as any).__enterRoom = (chamberId: string) => {
+      const ch = CHAMBER_DATA.find((c) => c.id === chamberId);
+      if (ch) enterChamberRoom(ch);
+    };
+    (window as any).__exitRoom = () => exitChamberRoom();
+    (window as any).__getCorridorState = () => ({
+      progress: sceneStateRef.current.currentProgress,
+      camX: camera.position.x,
+      camY: camera.position.y,
+      camZ: camera.position.z,
+      enteredRoomId: roomVisitRef.current.chamberId,
+      roomBlend: roomVisitRef.current.blend,
+      nearbyChamberId: nearbyChamberIdRef.current,
+    });
 
     (window as any).__setMansionProgress = (prog: number) => {
       if (doorTimelineRef.current) {
@@ -9310,9 +9471,9 @@ export default function ThreeMansionEngine() {
           state.targetProgress = Math.max(0, Math.min(1, state.targetProgress + state.targetVelocity));
         }
 
-        // 3. Magnetic Gentle Hero Latch (desktop only — on mobile users pan Left->Mid->Right->Exit cleanly without pull-back)
+        // 3. Magnetic Gentle Hero Latch (disabled on desktop corridor-only scroll & mobile)
         const timeSinceScroll = currentTime - state.lastScrollTime;
-        if (!(isMobileViewportRef.current || window.innerWidth < 768) && !isPointerDown && timeSinceScroll > 1200 && Math.abs(state.targetVelocity) < 0.0001) {
+        if (false && !(isMobileViewportRef.current || window.innerWidth < 768) && !isPointerDown && timeSinceScroll > 1200 && Math.abs(state.targetVelocity) < 0.0001) {
           for (const ch of CHAMBER_DATA) {
             const dist = ch.heroProgress - state.targetProgress;
             if (Math.abs(dist) < 0.020) {
@@ -9360,6 +9521,21 @@ export default function ThreeMansionEngine() {
         const { pos: targetPos, look: targetLook } = getCameraTrajectory(p);
         const inspect = inspectStateRef.current;
         const walkIn = founderWalkInRef.current;
+        const rv = roomVisitRef.current;
+
+        if (rv.blend > 0 && rv.chamberId && !(isMobileViewportRef.current || window.innerWidth < 768)) {
+          if (!rv.isTransitioning) {
+            const localAlpha = 1.0 - Math.exp(-8.0 * dt);
+            rv.localT += (rv.targetLocalT - rv.localT) * localAlpha;
+          }
+          const seq = ROOM_SEQUENCES[rv.chamberId];
+          if (seq) {
+            const roomT = seq.startT + (seq.endT - seq.startT) * rv.localT;
+            sampleWaypoints(cameraWaypoints, roomT, _roomPos, _roomLook);
+            targetPos.lerp(_roomPos, rv.blend);
+            targetLook.lerp(_roomLook, rv.blend);
+          }
+        }
 
         if (inspect.blend > 0) {
           _inspectBlendPos.lerpVectors(targetPos, inspect.targetPos, inspect.blend);
@@ -9494,7 +9670,8 @@ export default function ThreeMansionEngine() {
           focalSculptureGroup.rotation.x = Math.sin(elapsed * 0.4) * 0.1;
         }
 
-        // Subtle, continuous swinging animation for hanging chamber entrance signs
+        // Subtle, continuous swinging animation & smooth proximity glow for hanging chamber entrance signs
+        const isDesktopMode = !(isMobileViewportRef.current || window.innerWidth < 768);
         for (let sIdx = 0; sIdx < hangingSignsList.length; sIdx++) {
           const s = hangingSignsList[sIdx];
           const distZ = Math.abs(camera.position.z - s.z);
@@ -9504,6 +9681,15 @@ export default function ThreeMansionEngine() {
             s.impulse = Math.min(0.040, s.impulse + breeze * 0.0035);
           }
           s.impulse *= 0.955; // Gentle exponential decay
+
+          // Smooth warm entrance glow when approaching in corridor (~0.45s ease)
+          const glowTarget = isDesktopMode && !roomVisitRef.current.active && distZ <= 7.5 ? 1.0 : 0.0;
+          const glowAlpha = 1.0 - Math.exp(-6.5 * dt);
+          s.glowCurrent += (glowTarget - s.glowCurrent) * glowAlpha;
+          const signEmissive = 0.18 + s.glowCurrent * 0.85;
+          if (s.frontMat) s.frontMat.emissiveIntensity = signEmissive;
+          if (s.backMat) s.backMat.emissiveIntensity = signEmissive;
+          if (s.soffitMat) s.soffitMat.emissiveIntensity = 1.6 + s.glowCurrent * 2.4;
 
           const swayT = elapsed * s.swaySpeed + s.swayPhase;
           const naturalSway = Math.sin(swayT) * s.swayAmp + Math.sin(swayT * 0.48 + 0.9) * (s.swayAmp * 0.30);
@@ -9518,29 +9704,76 @@ export default function ThreeMansionEngine() {
           s.pivotGroup.rotation.z = Math.cos(swayT * 0.45) * (s.swayAmp * 0.15);
         }
 
-        // Check Chamber HUD visibility
-        let matchingChamber: ChamberInfo | null = null;
-        let opacity = 0;
-        for (const ch of CHAMBER_DATA) {
-          const dist = Math.abs(p - ch.heroProgress);
-          if (dist <= 0.045) {
-            matchingChamber = ch;
-            opacity = Math.max(0, 1 - dist / 0.045);
-            break;
+        // Check Chamber HUD & Corridor Proximity Prompt visibility
+        if (isDesktopMode) {
+          if (roomVisitRef.current.active && roomVisitRef.current.chamberId) {
+            const activeCh = CHAMBER_DATA.find((c) => c.id === roomVisitRef.current.chamberId) || null;
+            if (roomVisitRef.current.chamberId !== currentChamberIdRef.current) {
+              currentChamberIdRef.current = roomVisitRef.current.chamberId;
+              setActiveChamber(activeCh);
+            }
+            if (nearbyChamberIdRef.current !== null) {
+              nearbyChamberIdRef.current = null;
+              setNearbyChamber(null);
+            }
+            if (hudRef.current) {
+              const inspectBlend = inspectStateRef.current.blend;
+              const hudOpacity = roomVisitRef.current.blend * Math.max(0, 1 - inspectBlend * 1.5);
+              hudRef.current.style.opacity = `${hudOpacity}`;
+              hudRef.current.style.transform = `translate3d(-50%, ${(1 - hudOpacity) * 20}px, 0)`;
+              hudRef.current.style.pointerEvents = hudOpacity > 0.1 ? "auto" : "none";
+            }
+          } else {
+            if (currentChamberIdRef.current !== null) {
+              currentChamberIdRef.current = null;
+              setActiveChamber(null);
+            }
+            if (hudRef.current) {
+              hudRef.current.style.opacity = "0";
+              hudRef.current.style.pointerEvents = "none";
+            }
+            let closestCh: ChamberInfo | null = null;
+            let closestDist = 999;
+            for (const ch of CHAMBER_DATA) {
+              const ez = ROOM_ENTRANCE_Z[ch.id];
+              if (ez === undefined) continue;
+              const dZ = Math.abs(targetPos.z - ez);
+              if (dZ <= 7.5 && dZ < closestDist) {
+                closestDist = dZ;
+                closestCh = ch;
+              }
+            }
+            const nearId = closestCh ? closestCh.id : null;
+            if (nearId !== nearbyChamberIdRef.current) {
+              nearbyChamberIdRef.current = nearId;
+              setNearbyChamber(closestCh);
+            }
           }
-        }
-        const matchId = matchingChamber ? matchingChamber.id : null;
-        if (matchId !== currentChamberIdRef.current) {
-          currentChamberIdRef.current = matchId;
-          setActiveChamber(matchingChamber);
-        }
+        } else {
+          // Mobile path remains completely untouched
+          let matchingChamber: ChamberInfo | null = null;
+          let opacity = 0;
+          for (const ch of CHAMBER_DATA) {
+            const dist = Math.abs(p - ch.heroProgress);
+            if (dist <= 0.045) {
+              matchingChamber = ch;
+              opacity = Math.max(0, 1 - dist / 0.045);
+              break;
+            }
+          }
+          const matchId = matchingChamber ? matchingChamber.id : null;
+          if (matchId !== currentChamberIdRef.current) {
+            currentChamberIdRef.current = matchId;
+            setActiveChamber(matchingChamber);
+          }
 
-        if (hudRef.current) {
-          const inspectBlend = inspectStateRef.current.blend;
-          const hudOpacity = opacity * Math.max(0, 1 - inspectBlend * 1.5);
-          hudRef.current.style.opacity = `${hudOpacity}`;
-          hudRef.current.style.transform = `translate3d(-50%, ${(1 - hudOpacity) * 20}px, 0)`;
-          hudRef.current.style.pointerEvents = hudOpacity > 0.1 ? "auto" : "none";
+          if (hudRef.current) {
+            const inspectBlend = inspectStateRef.current.blend;
+            const hudOpacity = opacity * Math.max(0, 1 - inspectBlend * 1.5);
+            hudRef.current.style.opacity = `${hudOpacity}`;
+            hudRef.current.style.transform = `translate3d(-50%, ${(1 - hudOpacity) * 20}px, 0)`;
+            hudRef.current.style.pointerEvents = hudOpacity > 0.1 ? "auto" : "none";
+          }
         }
       }
       // Direct high-performance WebGL hardware render (0 compositor overhead, 60+ FPS lock)
@@ -9578,6 +9811,9 @@ export default function ThreeMansionEngine() {
       delete (window as any).__getMobileCameraYaw;
       delete (window as any).__getMobileZoom;
       delete (window as any).__setMobileZoom;
+      delete (window as any).__enterRoom;
+      delete (window as any).__exitRoom;
+      delete (window as any).__getCorridorState;
       delete (window as any).__setMansionProgress;
       delete (window as any).__switchChamberArtwork;
       delete (window as any).__inspectCorridorMural;
@@ -9762,6 +9998,32 @@ export default function ThreeMansionEngine() {
         </div>
       )}
 
+      {/* 4.9 DESKTOP PROXIMITY ENTRANCE PROMPT ("ENTER [ROOM NAME]") */}
+      {!isMobileViewport &&
+        nearbyChamber &&
+        !enteredRoomId &&
+        isDoorOpen &&
+        !isLightingSequence &&
+        !inspectedCorridorMural &&
+        !showFounderModal && (
+          <div className="hidden md:flex fixed bottom-24 left-1/2 -translate-x-1/2 z-30 pointer-events-auto animate-fadeIn">
+            <button
+              onClick={() => enterChamberRoomRef.current(nearbyChamber)}
+              className="group relative flex items-center space-x-3.5 px-7 py-3.5 rounded-full bg-[#14100e]/92 backdrop-blur-md border border-[#e5c38c]/70 hover:border-[#fff0c9] shadow-[0_0_35px_rgba(212,175,55,0.45)] hover:shadow-[0_0_55px_rgba(245,213,154,0.8)] hover:scale-[1.03] transition-all duration-300 cursor-pointer"
+            >
+              <span className="w-2 h-2 rounded-full bg-[#f5d59a] animate-pulse shadow-[0_0_8px_#f5d59a]" />
+              <span className="text-[10px] font-mono tracking-[0.24em] uppercase text-[#d4af37]">
+                {nearbyChamber.chapterNum}
+              </span>
+              <span className="w-[1px] h-3.5 bg-[#d4af37]/40" />
+              <span className="font-serif tracking-[0.22em] text-sm uppercase text-[#fff8ee] group-hover:text-[#f5d59a] transition-colors">
+                Enter {nearbyChamber.title1} {nearbyChamber.title2}
+              </span>
+              <ChevronRight size={15} className="text-[#e5c38c] group-hover:translate-x-1 transition-transform" />
+            </button>
+          </div>
+        )}
+
       {/* 5. LUXURY HORIZONTAL CHAMBER CONSOLE (DOCKS AT BOTTOM, LEAVING ALL WALLS UNOBSTRUCTED) */}
       {activeChamber && activeChamber.id !== "founder" && (
         <div
@@ -9800,6 +10062,16 @@ export default function ThreeMansionEngine() {
 
               {/* Action Buttons */}
               <div className="flex items-center space-x-1.5 sm:space-x-2 flex-shrink-0 ml-auto md:ml-3">
+                {enteredRoomId && !isMobileViewport && (
+                  <button
+                    onClick={() => exitChamberRoomRef.current()}
+                    className="hidden md:inline-flex items-center space-x-1 text-[9px] sm:text-[10px] tracking-[0.16em] uppercase text-[#f5d59a] hover:text-[#181410] px-2.5 py-1 sm:px-3 sm:py-1.5 border border-[#d4af37]/50 hover:border-[#f5d59a] rounded-full bg-[#1a1511]/95 hover:bg-[#f5d59a] transition-all cursor-pointer font-medium shadow-sm"
+                    title="Exit room and return to main hallway"
+                  >
+                    <ChevronLeft size={11} />
+                    <span>Back to Hallway</span>
+                  </button>
+                )}
                 <button
                   onClick={() => setShowSpecs(true)}
                   className="inline-flex items-center space-x-1 text-[9px] sm:text-[10px] tracking-[0.16em] uppercase text-[#fdfbf7] hover:text-[#181410] px-2.5 py-1 sm:px-3 sm:py-1.5 border border-[#b8975a]/50 hover:border-[#b8975a] rounded-full bg-[#241f1b]/95 hover:bg-[#b8975a] transition-all cursor-pointer font-medium shadow-sm"
