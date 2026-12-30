@@ -26,9 +26,10 @@ const config: Config = {
         },
       },
       fontFamily: {
-        serif: ["var(--font-cormorant)", "Cinzel", "Playfair Display", "Georgia", "serif"],
-        sans: ["var(--font-plus-jakarta)", "Syne", "Inter", "sans-serif"],
-        display: ["var(--font-cormorant)", "serif"],
+        serif: ["var(--font-bodoni)", "Georgia", "serif"],
+        sans: ["var(--font-jost)", "system-ui", "sans-serif"],
+        mono: ["var(--font-jost)", "system-ui", "sans-serif"],
+        display: ["var(--font-bodoni)", "Georgia", "serif"],
       },
       letterSpacing: {
         widestLuxury: "0.25em",

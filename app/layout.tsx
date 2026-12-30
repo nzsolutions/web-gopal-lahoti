@@ -1,7 +1,23 @@
 import type { Metadata, Viewport } from "next";
+import { Bodoni_Moda, Jost } from "next/font/google";
 import "./globals.css";
 import SmoothScrollProvider from "@/components/ui/SmoothScrollProvider";
 import CustomCursor from "@/components/ui/CustomCursor";
+
+const bodoniModa = Bodoni_Moda({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
+  variable: "--font-bodoni",
+  display: "swap",
+});
+
+const jost = Jost({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-jost",
+  display: "swap",
+});
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -32,7 +48,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className={`dark ${bodoniModa.variable} ${jost.variable}`}>
       <head>
         <link rel="preload" as="image" href="/assets/textures/italian_black_marble.jpg" crossOrigin="anonymous" />
         <link rel="preload" as="image" href="/assets/hallway_murals/mural_01.jpg" crossOrigin="anonymous" />
@@ -41,7 +57,7 @@ export default function RootLayout({
         <link rel="preload" as="image" href="/assets/hallway_murals/mural_04.jpg" crossOrigin="anonymous" />
         <link rel="preload" as="image" href="/assets/exhibition/ch1_living.jpg" crossOrigin="anonymous" />
       </head>
-      <body className="bg-[#080809] text-[#f4f1ea] antialiased selection:bg-[#c5a880] selection:text-[#080809]">
+      <body className="bg-[#080809] text-[#f4f1ea] font-sans antialiased selection:bg-[#c5a880] selection:text-[#080809]">
         <CustomCursor />
         {children}
       </body>

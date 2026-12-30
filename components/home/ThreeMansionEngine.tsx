@@ -2726,12 +2726,21 @@ export default function ThreeMansionEngine() {
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      ctx.font = "bold 24px 'Cinzel', 'Playfair Display', serif";
+      const displaySerif =
+        (typeof window !== "undefined" &&
+          getComputedStyle(document.documentElement).getPropertyValue("--font-bodoni").trim()) ||
+        "Georgia, serif";
+      const uiSans =
+        (typeof window !== "undefined" &&
+          getComputedStyle(document.documentElement).getPropertyValue("--font-jost").trim()) ||
+        "sans-serif";
+
+      ctx.font = `600 24px ${uiSans}`;
       ctx.fillStyle = "#fbe7b8";
       ctx.fillText("◆   H O U S E   O F   I N T E R I O R S   ◆", w / 2, pillY + pillH / 2);
 
       // 2. HERO TITLE: "G O P A L   L A H O T I" (DEEP CHISELED OBSIDIAN BRONZE)
-      ctx.font = "bold 88px 'Cinzel', 'Playfair Display', 'Georgia', serif";
+      ctx.font = `bold 88px ${displaySerif}`;
 
       // Gold bevel specular highlight
       ctx.fillStyle = "rgba(255, 248, 220, 0.70)";
@@ -2773,7 +2782,7 @@ export default function ThreeMansionEngine() {
       ctx.stroke();
 
       // 4. Subtitle Discipline
-      ctx.font = "bold 28px 'Cinzel', 'Playfair Display', serif";
+      ctx.font = `600 26px ${uiSans}`;
       ctx.fillStyle = "#2c1c0a";
       ctx.fillText("✦   P R I N C I P A L   I N T E R I O R   A R C H I T E C T   ✦", w / 2, 308);
 
@@ -4016,7 +4025,16 @@ export default function ThreeMansionEngine() {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
-      ctx.font = "bold 60px 'Playfair Display', 'Cinzel', serif";
+      const displaySerif =
+        (typeof window !== "undefined" &&
+          getComputedStyle(document.documentElement).getPropertyValue("--font-bodoni").trim()) ||
+        "Georgia, serif";
+      const uiSans =
+        (typeof window !== "undefined" &&
+          getComputedStyle(document.documentElement).getPropertyValue("--font-jost").trim()) ||
+        "sans-serif";
+
+      ctx.font = `bold 60px ${displaySerif}`;
       ctx.fillStyle = "#f5d59a";
       ctx.shadowColor = "rgba(0,0,0,0.85)";
       ctx.shadowBlur = 8;
@@ -4024,7 +4042,7 @@ export default function ThreeMansionEngine() {
       ctx.shadowOffsetY = 2;
       ctx.fillText("GOPAL LAHOTI DESIGNS", 512, 102);
 
-      ctx.font = "600 22px 'Cinzel', 'Montserrat', sans-serif";
+      ctx.font = `500 22px ${uiSans}`;
       ctx.fillStyle = "#dfb76c";
       ctx.fillText("FOUNDER & PRINCIPAL INTERIOR ARCHITECT", 512, 168);
 
@@ -4786,13 +4804,22 @@ export default function ThreeMansionEngine() {
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      ctx.font = "bold 28px 'Cinzel', 'Playfair Display', serif";
+      const displaySerif =
+        (typeof window !== "undefined" &&
+          getComputedStyle(document.documentElement).getPropertyValue("--font-bodoni").trim()) ||
+        "Georgia, serif";
+      const uiSans =
+        (typeof window !== "undefined" &&
+          getComputedStyle(document.documentElement).getPropertyValue("--font-jost").trim()) ||
+        "sans-serif";
+
+      ctx.font = `600 26px ${uiSans}`;
       ctx.fillStyle = "#fce5b5";
       ctx.fillText(`◆   C H A M B E R   ${roman}   ◆`, w / 2, chPillY + chPillH / 2);
 
       // 2. HERO ROOM NAME (DEEP CHISELED OBSIDIAN BRONZE)
-      const fontSize = name.length > 17 ? 96 : 112;
-      ctx.font = `bold ${fontSize}px 'Cinzel', 'Playfair Display', 'Georgia', serif`;
+      const fontSize = name.length > 17 ? 94 : 110;
+      ctx.font = `bold ${fontSize}px ${displaySerif}`;
 
       // Gold bevel highlight
       ctx.fillStyle = "rgba(255, 246, 215, 0.75)";
@@ -4847,7 +4874,7 @@ export default function ThreeMansionEngine() {
       ctx.lineWidth = 3.5;
       ctx.stroke();
 
-      ctx.font = "bold 38px 'Cinzel', 'Playfair Display', serif";
+      ctx.font = `600 34px ${uiSans}`;
       ctx.fillStyle = "#fff0cf";
       if (arrowDir === "left") {
         ctx.fillText("◄   ROOM ENTRANCE", cx, cy);
@@ -4858,7 +4885,7 @@ export default function ThreeMansionEngine() {
       }
 
       // 5. Subtitle / Architecture Descriptor
-      ctx.font = "bold 28px 'Cinzel', 'Playfair Display', serif";
+      ctx.font = `500 26px ${uiSans}`;
       ctx.fillStyle = "#2f1e0a";
       ctx.fillText(`✦   ${subtitle}   ✦`, w / 2, 545);
 
