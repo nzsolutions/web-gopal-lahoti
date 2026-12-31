@@ -917,7 +917,7 @@ export default function ThreeMansionEngine() {
 
   const flyToChamber = (targetP: number) => {
     if (sceneStateRef.current.isLightingSequence) return;
-    if (roomVisitRef.current.active && !(isMobileViewportRef.current || window.innerWidth < 768)) {
+    if (roomVisitRef.current.active) {
       exitChamberRoomRef.current();
     }
     sceneStateRef.current.isSnapping = true;
@@ -7915,9 +7915,7 @@ export default function ThreeMansionEngine() {
     };
 
     const getCameraTrajectory = (progressVal: number) => {
-      const isMob = isMobileViewportRef.current || window.innerWidth < 768;
-      const activeWaypoints = isMob ? mobileCameraWaypoints : corridorWaypoints;
-      sampleWaypoints(activeWaypoints, progressVal, _trajPos, _trajLook);
+      sampleWaypoints(corridorWaypoints, progressVal, _trajPos, _trajLook);
       return _trajResult;
     };
 
@@ -9646,7 +9644,7 @@ export default function ThreeMansionEngine() {
         const walkIn = founderWalkInRef.current;
         const rv = roomVisitRef.current;
 
-        if (rv.blend > 0 && rv.chamberId && !(isMobileViewportRef.current || window.innerWidth < 768)) {
+        if (rv.blend > 0 && rv.chamberId) {
           if (!rv.isTransitioning) {
             const localAlpha = 1.0 - Math.exp(-8.0 * dt);
             rv.localT += (rv.targetLocalT - rv.localT) * localAlpha;
@@ -9794,7 +9792,6 @@ export default function ThreeMansionEngine() {
         }
 
         // Subtle, continuous swinging animation & smooth proximity glow for hanging chamber entrance signs
-        const isDesktopMode = !(isMobileViewportRef.current || window.innerWidth < 768);
         for (let sIdx = 0; sIdx < hangingSignsList.length; sIdx++) {
           const s = hangingSignsList[sIdx];
           const distZ = Math.abs(camera.position.z - s.z);
@@ -9806,7 +9803,7 @@ export default function ThreeMansionEngine() {
           s.impulse *= 0.955; // Gentle exponential decay
 
           // Smooth warm entrance glow when approaching in corridor (~0.45s ease)
-          const glowTarget = isDesktopMode && !roomVisitRef.current.active && distZ <= 7.5 ? 1.0 : 0.0;
+          const glowTarget = !roomVisitRef.current.active && distZ <= 7.5 ? 1.0 : 0.0;
           const glowAlpha = 1.0 - Math.exp(-6.5 * dt);
           s.glowCurrent += (glowTarget - s.glowCurrent) * glowAlpha;
           const signEmissive = 0.18 + s.glowCurrent * 0.85;
@@ -9829,75 +9826,48 @@ export default function ThreeMansionEngine() {
           s.pivotGroup.rotation.z = Math.cos(swayT * 0.45) * (s.swayAmp * 0.15);
         }
 
-        // Check Chamber HUD & Corridor Proximity Prompt visibility
-        if (isDesktopMode) {
-          if (roomVisitRef.current.active && roomVisitRef.current.chamberId) {
-            const activeCh = CHAMBER_DATA.find((c) => c.id === roomVisitRef.current.chamberId) || null;
-            if (roomVisitRef.current.chamberId !== currentChamberIdRef.current) {
-              currentChamberIdRef.current = roomVisitRef.current.chamberId;
-              setActiveChamber(activeCh);
-            }
-            if (nearbyChamberIdRef.current !== null) {
-              nearbyChamberIdRef.current = null;
-              setNearbyChamber(null);
-            }
-            if (hudRef.current) {
-              const inspectBlend = inspectStateRef.current.blend;
-              const hudOpacity = roomVisitRef.current.blend * Math.max(0, 1 - inspectBlend * 1.5);
-              hudRef.current.style.opacity = `${hudOpacity}`;
-              hudRef.current.style.transform = `translate3d(-50%, ${(1 - hudOpacity) * 20}px, 0)`;
-              hudRef.current.style.pointerEvents = hudOpacity > 0.1 ? "auto" : "none";
-            }
-          } else {
-            if (currentChamberIdRef.current !== null) {
-              currentChamberIdRef.current = null;
-              setActiveChamber(null);
-            }
-            if (hudRef.current) {
-              hudRef.current.style.opacity = "0";
-              hudRef.current.style.pointerEvents = "none";
-            }
-            let closestCh: ChamberInfo | null = null;
-            let closestDist = 999;
-            for (const ch of CHAMBER_DATA) {
-              const ez = ROOM_ENTRANCE_Z[ch.id];
-              if (ez === undefined) continue;
-              const dZ = Math.abs(targetPos.z - ez);
-              if (dZ <= 7.5 && dZ < closestDist) {
-                closestDist = dZ;
-                closestCh = ch;
-              }
-            }
-            const nearId = closestCh ? closestCh.id : null;
-            if (nearId !== nearbyChamberIdRef.current) {
-              nearbyChamberIdRef.current = nearId;
-              setNearbyChamber(closestCh);
-            }
+        // Check Chamber HUD & Corridor Proximity Prompt visibility (unified for Desktop & Mobile)
+        if (roomVisitRef.current.active && roomVisitRef.current.chamberId) {
+          const activeCh = CHAMBER_DATA.find((c) => c.id === roomVisitRef.current.chamberId) || null;
+          if (roomVisitRef.current.chamberId !== currentChamberIdRef.current) {
+            currentChamberIdRef.current = roomVisitRef.current.chamberId;
+            setActiveChamber(activeCh);
           }
-        } else {
-          // Mobile path remains completely untouched
-          let matchingChamber: ChamberInfo | null = null;
-          let opacity = 0;
-          for (const ch of CHAMBER_DATA) {
-            const dist = Math.abs(p - ch.heroProgress);
-            if (dist <= 0.045) {
-              matchingChamber = ch;
-              opacity = Math.max(0, 1 - dist / 0.045);
-              break;
-            }
+          if (nearbyChamberIdRef.current !== null) {
+            nearbyChamberIdRef.current = null;
+            setNearbyChamber(null);
           }
-          const matchId = matchingChamber ? matchingChamber.id : null;
-          if (matchId !== currentChamberIdRef.current) {
-            currentChamberIdRef.current = matchId;
-            setActiveChamber(matchingChamber);
-          }
-
           if (hudRef.current) {
             const inspectBlend = inspectStateRef.current.blend;
-            const hudOpacity = opacity * Math.max(0, 1 - inspectBlend * 1.5);
+            const hudOpacity = roomVisitRef.current.blend * Math.max(0, 1 - inspectBlend * 1.5);
             hudRef.current.style.opacity = `${hudOpacity}`;
             hudRef.current.style.transform = `translate3d(-50%, ${(1 - hudOpacity) * 20}px, 0)`;
             hudRef.current.style.pointerEvents = hudOpacity > 0.1 ? "auto" : "none";
+          }
+        } else {
+          if (currentChamberIdRef.current !== null) {
+            currentChamberIdRef.current = null;
+            setActiveChamber(null);
+          }
+          if (hudRef.current) {
+            hudRef.current.style.opacity = "0";
+            hudRef.current.style.pointerEvents = "none";
+          }
+          let closestCh: ChamberInfo | null = null;
+          let closestDist = 999;
+          for (const ch of CHAMBER_DATA) {
+            const ez = ROOM_ENTRANCE_Z[ch.id];
+            if (ez === undefined) continue;
+            const dZ = Math.abs(targetPos.z - ez);
+            if (dZ <= 7.5 && dZ < closestDist) {
+              closestDist = dZ;
+              closestCh = ch;
+            }
+          }
+          const nearId = closestCh ? closestCh.id : null;
+          if (nearId !== nearbyChamberIdRef.current) {
+            nearbyChamberIdRef.current = nearId;
+            setNearbyChamber(closestCh);
           }
         }
       }
@@ -10123,28 +10093,27 @@ export default function ThreeMansionEngine() {
         </div>
       )}
 
-      {/* 4.9 DESKTOP PROXIMITY ENTRANCE PROMPT ("ENTER [ROOM NAME]") */}
-      {!isMobileViewport &&
-        nearbyChamber &&
+      {/* 4.9 PROXIMITY ENTRANCE PROMPT ("ENTER [ROOM NAME]") — DESKTOP & MOBILE */}
+      {nearbyChamber &&
         !enteredRoomId &&
         isDoorOpen &&
         !isLightingSequence &&
         !inspectedCorridorMural &&
         !showFounderModal && (
-          <div className="hidden md:flex fixed bottom-20 inset-x-0 justify-center z-30 pointer-events-none">
+          <div className="flex fixed bottom-20 inset-x-0 justify-center px-4 z-30 pointer-events-none">
             <button
               onClick={() => enterChamberRoomRef.current(nearbyChamber)}
-              className="pointer-events-auto animate-fadeIn group relative flex items-center space-x-3.5 px-7 py-3 rounded-full bg-[#14100e]/92 backdrop-blur-md border border-[#e5c38c]/70 hover:border-[#fff0c9] shadow-[0_0_32px_rgba(212,175,55,0.45)] hover:shadow-[0_0_52px_rgba(245,213,154,0.8)] hover:scale-[1.03] transition-all duration-300 cursor-pointer"
+              className="pointer-events-auto animate-fadeIn group relative flex items-center space-x-2.5 sm:space-x-3.5 px-5 py-2.5 sm:px-7 sm:py-3 rounded-full bg-[#14100e]/92 backdrop-blur-md border border-[#e5c38c]/70 hover:border-[#fff0c9] shadow-[0_0_32px_rgba(212,175,55,0.45)] hover:shadow-[0_0_52px_rgba(245,213,154,0.8)] hover:scale-[1.03] transition-all duration-300 cursor-pointer max-w-full"
             >
-              <span className="w-2 h-2 rounded-full bg-[#f5d59a] animate-pulse shadow-[0_0_8px_#f5d59a]" />
-              <span className="text-[10px] font-mono tracking-[0.24em] uppercase text-[#d4af37]">
+              <span className="w-2 h-2 rounded-full bg-[#f5d59a] animate-pulse shadow-[0_0_8px_#f5d59a] flex-shrink-0" />
+              <span className="hidden sm:inline text-[10px] font-mono tracking-[0.24em] uppercase text-[#d4af37]">
                 {nearbyChamber.chapterNum}
               </span>
-              <span className="w-[1px] h-3.5 bg-[#d4af37]/40" />
-              <span className="font-serif tracking-[0.22em] text-sm uppercase text-[#fff8ee] group-hover:text-[#f5d59a] transition-colors">
+              <span className="hidden sm:inline w-[1px] h-3.5 bg-[#d4af37]/40" />
+              <span className="font-serif tracking-[0.16em] sm:tracking-[0.22em] text-xs sm:text-sm uppercase text-[#fff8ee] group-hover:text-[#f5d59a] transition-colors truncate">
                 Enter {nearbyChamber.title1} {nearbyChamber.title2}
               </span>
-              <ChevronRight size={15} className="text-[#e5c38c] group-hover:translate-x-1 transition-transform" />
+              <ChevronRight size={15} className="text-[#e5c38c] group-hover:translate-x-1 transition-transform flex-shrink-0" />
             </button>
           </div>
         )}
@@ -10187,14 +10156,15 @@ export default function ThreeMansionEngine() {
 
               {/* Action Buttons */}
               <div className="flex items-center space-x-1.5 sm:space-x-2 flex-shrink-0 ml-auto md:ml-3">
-                {enteredRoomId && !isMobileViewport && (
+                {enteredRoomId && (
                   <button
                     onClick={() => exitChamberRoomRef.current()}
-                    className="hidden md:inline-flex items-center space-x-1 text-[9px] sm:text-[10px] tracking-[0.16em] uppercase text-[#f5d59a] hover:text-[#181410] px-2.5 py-1 sm:px-3 sm:py-1.5 border border-[#d4af37]/50 hover:border-[#f5d59a] rounded-full bg-[#1a1511]/95 hover:bg-[#f5d59a] transition-all cursor-pointer font-medium shadow-sm"
+                    className="inline-flex items-center space-x-1 text-[9px] sm:text-[10px] tracking-[0.16em] uppercase text-[#f5d59a] hover:text-[#181410] px-2.5 py-1 sm:px-3 sm:py-1.5 border border-[#d4af37]/50 hover:border-[#f5d59a] rounded-full bg-[#1a1511]/95 hover:bg-[#f5d59a] transition-all cursor-pointer font-medium shadow-sm"
                     title="Exit room and return to main hallway"
                   >
                     <ChevronLeft size={11} />
-                    <span>Back to Hallway</span>
+                    <span className="sm:hidden">Hallway</span>
+                    <span className="hidden sm:inline">Back to Hallway</span>
                   </button>
                 )}
                 <button
