@@ -1368,6 +1368,23 @@ export default function ThreeMansionEngine() {
     const muralTex22 = loadMural("/assets/hallway_murals/mural_22.jpg", false);
     const muralTex23 = loadMural("/assets/hallway_murals/mural_23.jpg", false);
     const muralTex24 = loadMural("/assets/hallway_murals/mural_24.jpg", false);
+    const muralTex25 = loadMural("/assets/hallway_murals/mural_25.jpg", false);
+    const muralTex26 = loadMural("/assets/hallway_murals/mural_26.jpg", false);
+    const muralTex27 = loadMural("/assets/hallway_murals/mural_27.jpg", false);
+    const muralTex28 = loadMural("/assets/hallway_murals/mural_28.jpg", false);
+    const muralTex29 = loadMural("/assets/hallway_murals/mural_29.jpg", false);
+    const muralTex30 = loadMural("/assets/hallway_murals/mural_30.jpg", false);
+    const muralTex31 = loadMural("/assets/hallway_murals/mural_31.jpg", false);
+    const muralTex32 = loadMural("/assets/hallway_murals/mural_32.jpg", false);
+    const muralTex33 = loadMural("/assets/hallway_murals/mural_33.jpg", false);
+    const muralTex34 = loadMural("/assets/hallway_murals/mural_34.jpg", false);
+    const muralTex35 = loadMural("/assets/hallway_murals/mural_35.jpg", false);
+    const muralTex36 = loadMural("/assets/hallway_murals/mural_36.jpg", false);
+    const muralTex37 = loadMural("/assets/hallway_murals/mural_37.jpg", false);
+    const muralTex38 = loadMural("/assets/hallway_murals/mural_38.jpg", false);
+    const muralTex39 = loadMural("/assets/hallway_murals/mural_39.jpg", false);
+    const muralTex40 = loadMural("/assets/hallway_murals/mural_40.jpg", false);
+    const muralTex41 = loadMural("/assets/hallway_murals/mural_41.jpg", false);
 
     const allMuralTextures = [
       muralTex1, muralTex2, muralTex3, muralTex4,
@@ -1376,6 +1393,11 @@ export default function ThreeMansionEngine() {
       muralTex13, muralTex14, muralTex15, muralTex16,
       muralTex17, muralTex18, muralTex19, muralTex20,
       muralTex21, muralTex22, muralTex23, muralTex24,
+      muralTex25, muralTex26, muralTex27, muralTex28,
+      muralTex29, muralTex30, muralTex31, muralTex32,
+      muralTex33, muralTex34, muralTex35, muralTex36,
+      muralTex37, muralTex38, muralTex39, muralTex40,
+      muralTex41,
     ];
 
     // --- HIGH-PERFORMANCE PROGRESSIVE CHAMBER ARTWORK ARCHITECTURE ---
@@ -4413,12 +4435,12 @@ export default function ThreeMansionEngine() {
     createMonumental2BlockMural(-hallWidth / 2, 2.92, -112.8, 1, muralTex15, "Coral Pooja Mandir Sanctuary");
     // [Portal V at Z = -120: Chamber 5 Entry]
     // Section 4: After Chamber 5 (Z = -123.0 to -167.0) - 6 Murals
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -126.8, 1, muralTex12, "Designer Suite Gallery");
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -134.0, 1, muralTex13, "Contemporary Living Art");
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -141.2, 1, muralTex14, "Luxury Master Lounge");
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -148.4, 1, muralTex15, "Executive Media Atrium");
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -155.6, 1, muralTex16, "Executive Boardroom Suite");
-    createMonumental2BlockMural(-hallWidth / 2, 2.92, -162.8, 1, muralTex17, "Modernist Director Skylounge");
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -126.8, 1, muralTex25, "Designer Suite Gallery");
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -134.0, 1, muralTex26, "Contemporary Living Art");
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -141.2, 1, muralTex27, "Luxury Master Lounge");
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -148.4, 1, muralTex28, "Executive Media Atrium");
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -155.6, 1, muralTex29, "Executive Boardroom Suite");
+    createMonumental2BlockMural(-hallWidth / 2, 2.92, -162.8, 1, muralTex30, "Modernist Director Skylounge");
 
     // RIGHT WALL (facingDir = -1, X = hallWidth/2) - Curated Non-Overlapping Intervals
     // Section 1: Entry to Chamber 2 (Z = +8.0 to -42.0) - 6 Murals with 0.74m architectural gaps
@@ -4433,21 +4455,21 @@ export default function ThreeMansionEngine() {
     createMonumental2BlockMural(hallWidth / 2, 2.92, -51.8, -1, muralTex22, "Laxmi Corporate Reception & Lounge");
     createMonumental2BlockMural(hallWidth / 2, 2.92, -59.0, -1, muralTex23, "Acoustic Home Theatre");
     createMonumental2BlockMural(hallWidth / 2, 2.92, -66.2, -1, muralTex24, "Presidential Master Suite");
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -73.4, -1, muralTex1, "Double-Height Living Suite");
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -80.6, -1, muralTex2, "Royal Velvet Dining Hall");
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -87.8, -1, muralTex3, "Master Bedroom Recliner Suite");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -73.4, -1, muralTex31, "Double-Height Living Suite");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -80.6, -1, muralTex32, "Royal Velvet Dining Hall");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -87.8, -1, muralTex33, "Master Bedroom Recliner Suite");
     // [Portal IV at Z = -95: Chamber 4 Entry]
     // Section 3: Between Chamber 4 and Chamber 6 (Z = -98.0 to -142.0) - 6 Murals
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -102.5, -1, muralTex4, "Penthouse Terrace Pavilion");
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -109.7, -1, muralTex5, "Calacatta Marble Reception Lounge");
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -116.9, -1, muralTex6, "Bespoke Executive Lounge");
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -124.1, -1, muralTex7, "Monolithic Stone Bar");
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -131.3, -1, muralTex8, "Modernist Master Suite");
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -138.5, -1, muralTex9, "High-Precision Joinery");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -102.5, -1, muralTex34, "Penthouse Terrace Pavilion");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -109.7, -1, muralTex35, "Calacatta Marble Reception Lounge");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -116.9, -1, muralTex36, "Bespoke Executive Lounge");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -124.1, -1, muralTex37, "Monolithic Stone Bar");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -131.3, -1, muralTex38, "Modernist Master Suite");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -138.5, -1, muralTex39, "High-Precision Joinery");
     // [Portal VI at Z = -145: Chamber 6 Entry]
     // Section 4: After Chamber 6 (Z = -148.0 to -167.0) - 2 Murals
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -152.0, -1, muralTex10, "Luxury Walk-in Archive");
-    createMonumental2BlockMural(hallWidth / 2, 2.92, -159.5, -1, muralTex11, "Executive Reception Hall");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -152.0, -1, muralTex40, "Luxury Walk-in Archive");
+    createMonumental2BlockMural(hallWidth / 2, 2.92, -159.5, -1, muralTex41, "Executive Reception Hall");
 
     // Merge static monumental mural components into unified batch meshes
     if (muralGoldGeos.length > 0) {
